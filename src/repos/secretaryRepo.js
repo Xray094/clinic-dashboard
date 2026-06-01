@@ -1,0 +1,100 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import api from "../services/api";
+import {
+  buySecretaryPatientPackage,
+  fetchSecretaryPatientAppointments,
+  fetchSecretaryPatient,
+  fetchSecretaryPatients,
+  loginAsPatientForSecretary,
+  saveSecretaryPatient,
+  fetchSecretaryAppointmentsToday,
+} from "../services/secretaryService";
+import { normalizePatientPayload } from "../utils/patientUtils";
+
+const mapMeta = (meta) => ({
+  page: meta?.current_page ?? 1,
+  totalPages: meta?.last_page ?? 1,
+  total: meta?.total ?? 0,
+});
+
+const fetchSecretaryPackages = async () => {
+  const response = await api.get("/packages");
+
+  return {
+    data: response.data?.data ?? [],
+    meta: mapMeta(response.data?.meta),
+  };
+};
+
+export const useSecretaryLoginMutation = () => {
+  return useMutation({
+    mutationFn: loginAsPatientForSecretary,
+  });
+};
+
+export const useSecretaryPatientsQuery = (params) =>
+  useQuery({
+    queryKey: ["secretary", "patients", params],
+    queryFn: () => fetchSecretaryPatients(params),
+  });
+
+export const useSecretaryPatientByIdQuery = (patientId) =>
+  useQuery({
+    queryKey: ["secretary", "patient", patientId],
+    queryFn: async () => {
+      const response = await fetchSecretaryPatient(patientId);
+      return normalizePatientPayload(response);
+    },
+    enabled: Boolean(patientId),
+  });
+
+export const useSecretaryPatientAppointmentsQuery = (patientId, params) =>
+  useQuery({
+    queryKey: ["secretary", "patient", patientId, "appointments", params],
+    queryFn: () => fetchSecretaryPatientAppointments(patientId, params),
+    enabled: Boolean(patientId),
+  });
+
+export const useSecretaryPackagesQuery = () =>
+  useQuery({
+    queryKey: ["secretary", "packages"],
+    queryFn: fetchSecretaryPackages,
+  });
+
+export const useSecretaryAppointmentsTodayQuery = () =>
+  useQuery({
+    queryKey: ["secretary", "appointmentsToday"],
+    queryFn: fetchSecretaryAppointmentsToday,
+  });
+
+export const useSaveSecretaryPatientMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: saveSecretaryPatient,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["secretary", "patients"] });
+      queryClient.invalidateQueries({ queryKey: ["secretary", "dashboard"] });
+    },
+  });
+};
+
+export const useSecretaryBuyPackageMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: buySecretaryPatientPackage,
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["secretary", "patient", variables.patientId] });
+      queryClient.invalidateQueries({ queryKey: ["secretary", "patients"] });
+      queryClient.invalidateQueries({ queryKey: ["patient", variables.patientId] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "patients"] });
+    },
+  });
+};
+
+export const useSecretaryLoginAsPatientMutation = () => {
+  return useMutation({
+    mutationFn: loginAsPatientForSecretary,
+  });
+};

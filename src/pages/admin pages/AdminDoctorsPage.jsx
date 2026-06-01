@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { AlertCircle, ArrowLeftRight, CalendarDays, Plus, Search, Trash2, PencilLine } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowDown, ArrowDownUp, ArrowUp, CalendarDays, Check, ChevronDown, MessageSquare, Plus, Search, PencilLine, Trash2 } from "lucide-react";
 import { useDeleteDoctorMutation, useDoctorsQuery, useSaveDoctorMutation } from "../../repos/adminRepo";
-import { getDoctorOptions, listAppointmentsByDoctor } from "../../services/mockClinicStore";
 
 const emptyForm = {
   user: {
@@ -10,8 +10,6 @@ const emptyForm = {
     email: "",
     phone: "",
     password: "",
-    user_status: "active",
-    wallet_balance: "0.00",
   },
   specialization: "General Practitioner",
   bio: "",
@@ -39,52 +37,101 @@ const specializationOptions = [
   "Geneticist",
 ];
 
+const getDoctorUser = (doctor) => doctor.user ?? doctor.relationships?.user ?? null;
+const getDoctorAttributes = (doctor) => doctor.attributes ?? doctor;
+
 export default function AdminDoctorsPage() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [selectedSpecializations, setSelectedSpecializations] = useState([]);
+  const [genderFilter, setGenderFilter] = useState("");
+  const [walletBalanceFilter, setWalletBalanceFilter] = useState("");
+  const [specializationOpen, setSpecializationOpen] = useState(false);
+  const [genderOpen, setGenderOpen] = useState(false);
+  const [sessionPriceSort, setSessionPriceSort] = useState("none");
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [form, setForm] = useState(emptyForm);
-  const [activeView, setActiveView] = useState("manage");
   const [isFormOpen, setIsFormOpen] = useState(false);
 
-  const params = { page, perPage: 5, search };
+  const params = {
+    page,
+    search,
+    specialization: selectedSpecializations.length ? selectedSpecializations.join(",") : undefined,
+    gender: genderFilter || undefined,
+    wallet_balance: walletBalanceFilter || undefined,
+  };
   const { data, isLoading } = useDoctorsQuery(params);
   const saveDoctorMutation = useSaveDoctorMutation();
   const deleteDoctorMutation = useDeleteDoctorMutation();
-  const doctors = data?.data ?? [];
+  const doctors = useMemo(() => {
+    const nextDoctors = data?.data ?? [];
+
+    if (sessionPriceSort === "none") {
+      return nextDoctors;
+    }
+
+    return [...nextDoctors].sort((leftDoctor, rightDoctor) => {
+      const leftPrice = Number(getDoctorAttributes(leftDoctor)?.session_price ?? getDoctorUser(leftDoctor)?.session_price ?? 0);
+      const rightPrice = Number(getDoctorAttributes(rightDoctor)?.session_price ?? getDoctorUser(rightDoctor)?.session_price ?? 0);
+
+      return sessionPriceSort === "asc" ? leftPrice - rightPrice : rightPrice - leftPrice;
+    });
+  }, [data?.data, sessionPriceSort]);
   const meta = data?.meta ?? { page: 1, totalPages: 1, total: 0 };
-  const doctorOptions = useMemo(() => getDoctorOptions(), [data]);
+
+  const clearFilters = () => {
+    setSelectedSpecializations([]);
+    setGenderFilter("");
+    setWalletBalanceFilter("");
+    setSessionPriceSort("none");
+    setSpecializationOpen(false);
+    setGenderOpen(false);
+    setPage(1);
+  };
+
+  const toggleSpecialization = (specialization) => {
+    setSelectedSpecializations((current) =>
+      current.includes(specialization)
+        ? current.filter((item) => item !== specialization)
+        : [...current, specialization],
+    );
+    setPage(1);
+  };
+
+  const cycleSessionPriceSort = () => {
+    setSessionPriceSort((current) => (current === "none" ? "desc" : current === "desc" ? "asc" : "none"));
+  };
 
   const startCreate = () => {
     setSelectedDoctor(null);
     setForm(emptyForm);
-    setActiveView("manage");
     setIsFormOpen(true);
   };
 
   const startEdit = (doctor) => {
+    const doctorUser = getDoctorUser(doctor);
+    const doctorAttributes = getDoctorAttributes(doctor);
+
     setSelectedDoctor(doctor);
     setForm({
       user: {
-        id: doctor.user?.id,
-        first_name: doctor.user?.first_name ?? "",
-        last_name: doctor.user?.last_name ?? "",
-        email: doctor.user?.email ?? "",
-        phone: doctor.user?.phone ?? "",
+        id: doctorUser?.id,
+        first_name: doctorUser?.first_name ?? "",
+        last_name: doctorUser?.last_name ?? "",
+        email: doctorUser?.email ?? "",
+        phone: doctorUser?.phone ?? "",
         password: "",
-        user_status: doctor.user?.user_status ?? "active",
-        wallet_balance: doctor.user?.wallet_balance ?? "0.00",
       },
-      specialization: doctor.specialization ?? "General Practitioner",
-      bio: doctor.bio ?? "",
-      education: doctor.education ?? "",
-      certification: doctor.certification ?? "",
-      years_of_experience: doctor.years_of_experience ?? 1,
-      session_price: doctor.session_price ?? "25.00",
-      license_number: doctor.license_number ?? "",
-      gender: doctor.gender ?? "male",
+      specialization: doctorAttributes.specialization ?? "General Practitioner",
+      bio: doctorAttributes.bio ?? "",
+      education: doctorAttributes.education ?? "",
+      certification: doctorAttributes.certification ?? "",
+      years_of_experience: doctorAttributes.years_of_experience ?? 1,
+      session_price: doctorAttributes.session_price ?? "25.00",
+      license_number: doctorAttributes.license_number ?? "",
+      gender: doctorAttributes.gender ?? "male",
     });
-    setActiveView("manage");
     setIsFormOpen(true);
   };
 
@@ -117,22 +164,6 @@ export default function AdminDoctorsPage() {
     );
   };
 
-  const doctorSchedules = useMemo(() => {
-    if (!selectedDoctor) {
-      return [];
-    }
-
-    return doctorOptions.find((doctor) => doctor.id === selectedDoctor.id)?.schedules ?? [];
-  }, [doctorOptions, selectedDoctor]);
-
-  const doctorVacations = useMemo(() => {
-    if (!selectedDoctor) {
-      return [];
-    }
-
-    return doctorOptions.find((doctor) => doctor.id === selectedDoctor.id)?.vacations ?? [];
-  }, [doctorOptions, selectedDoctor]);
-
   return (
     <>
       {isFormOpen && (
@@ -140,9 +171,9 @@ export default function AdminDoctorsPage() {
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[1.75rem] border border-medics-light/60 bg-medics-bg p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Doctor register form</p>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Doctor management</p>
                 <h2 className="mt-1 text-xl font-black text-medics-dark">{selectedDoctor ? "Edit doctor account" : "Create doctor account"}</h2>
-                <p className="mt-1 text-sm font-medium text-medics-accent">Saving here creates login-ready mock users with the same backend-ready fields.</p>
+                <p className="mt-1 text-sm font-medium text-medics-accent">Fields map directly to Laravel admin doctor endpoints.</p>
               </div>
               <button type="button" onClick={closeForm} className="rounded-2xl border border-medics-light/60 px-3 py-2 text-sm font-bold text-medics-dark">Close</button>
             </div>
@@ -153,8 +184,6 @@ export default function AdminDoctorsPage() {
               <FieldGroup label="Email"><input type="email" value={form.user.email} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, email: event.target.value } }))} className="input" /></FieldGroup>
               <FieldGroup label="Phone"><input value={form.user.phone} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, phone: event.target.value } }))} className="input" /></FieldGroup>
               <FieldGroup label="Password"><input value={form.user.password} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, password: event.target.value } }))} placeholder={selectedDoctor ? "Leave empty to keep current password" : "Required for login"} className="input" /></FieldGroup>
-              <FieldGroup label="Status"><select value={form.user.user_status} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, user_status: event.target.value } }))} className="input"><option value="active">active</option><option value="pending">pending</option><option value="suspended">suspended</option></select></FieldGroup>
-              <FieldGroup label="Wallet balance"><input value={form.user.wallet_balance} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, wallet_balance: event.target.value } }))} className="input" /></FieldGroup>
               <FieldGroup label="Specialization"><select value={form.specialization} onChange={(event) => setForm((current) => ({ ...current, specialization: event.target.value }))} className="input">{specializationOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></FieldGroup>
               <FieldGroup label="Education"><input value={form.education} onChange={(event) => setForm((current) => ({ ...current, education: event.target.value }))} className="input" /></FieldGroup>
               <FieldGroup label="Certification"><input value={form.certification} onChange={(event) => setForm((current) => ({ ...current, certification: event.target.value }))} className="input" /></FieldGroup>
@@ -168,161 +197,188 @@ export default function AdminDoctorsPage() {
                 <Plus size={16} />
                 {selectedDoctor ? "Update doctor" : "Save doctor"}
               </button>
-
-              {selectedDoctor && (
-                <button type="button" onClick={closeForm} className="w-full rounded-2xl border border-medics-light/60 px-4 py-3 text-sm font-bold text-medics-dark">Cancel edit</button>
-              )}
-
-              {selectedDoctor && (
-                <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 p-4 text-sm text-medics-accent">
-                  <p className="font-bold text-medics-dark">Related appointments</p>
-                  <div className="mt-3 space-y-2">
-                    {listAppointmentsByDoctor(selectedDoctor.id).slice(0, 3).map((appointment) => (
-                      <div key={appointment.id} className="rounded-xl border border-medics-light/60 bg-medics-bg/35 px-3 py-2">
-                        {appointment.appointment_date} · {appointment.status}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </form>
           </div>
         </div>
       )}
 
       <div className="grid gap-4">
-      <section className="space-y-4">
-        <div className="rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Doctor accounts</p>
-              <h2 className="mt-1 text-xl font-black text-medics-dark">Create, edit, and delete doctors</h2>
-            </div>
-            <button onClick={startCreate} className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20">
-              <Plus size={16} />
-              New doctor
-            </button>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <div className="flex min-w-72 flex-1 items-center rounded-2xl border border-medics-light/60 bg-medics-bg/35">
-              <Search size={16} className="ml-4 text-medics-accent" />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search doctors, email, specialization..." className="w-full bg-transparent px-3 py-3 text-sm outline-none text-medics-dark" />
-            </div>
-            <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3 text-sm font-semibold text-medics-dark">Total: {meta.total}</div>
-            <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3 text-sm font-semibold text-medics-dark">Page {meta.page} / {meta.totalPages}</div>
-          </div>
-        </div>
-
-        <div className="rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
-          <div className="mb-4 flex items-center gap-2 rounded-2xl border border-medics-light/60 bg-medics-bg/30 p-1 text-sm font-bold text-medics-accent">
-            {["manage", "schedules", "vacations"].map((tab) => (
-              <button key={tab} onClick={() => setActiveView(tab)} className={`flex-1 rounded-xl px-4 py-2 capitalize transition-all ${activeView === tab ? "bg-medics-primary/18 text-medics-dark" : "hover:text-medics-dark"}`}>
-                {tab}
+        <section className="space-y-4">
+          <div className="rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Doctor accounts</p>
+                <h2 className="mt-1 text-xl font-black text-medics-dark">Create, edit, and delete doctors</h2>
+              </div>
+              <button onClick={startCreate} className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20">
+                <Plus size={16} />
+                Create Doctor
               </button>
-            ))}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <div className="flex min-w-72 flex-1 items-center rounded-2xl border border-medics-light/60 bg-medics-bg/55">
+                <Search size={16} className="ml-4 text-medics-secondary" />
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search doctors by name or specialization..."
+                  maxLength={255}
+                  className="w-full bg-transparent px-3 py-3 text-sm outline-none text-medics-dark placeholder:text-medics-accent/70"
+                />
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGenderOpen(false);
+                    setSpecializationOpen((current) => !current);
+                  }}
+                  className="inline-flex min-w-72 items-center justify-between gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/55 px-4 py-3 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary/80"
+                >
+                  <span className="truncate text-left">
+                    {selectedSpecializations.length ? `${selectedSpecializations.length} specialization${selectedSpecializations.length === 1 ? "" : "s"} selected` : "Specialization"}
+                  </span>
+                  <ChevronDown size={16} className={`shrink-0 transition-transform ${specializationOpen ? "rotate-180" : ""}`} />
+                </button>
+
+                {specializationOpen && (
+                  <div className="absolute left-0 z-20 mt-2 w-88 rounded-3xl border border-medics-light/70 bg-medics-bg/95 p-3 shadow-2xl backdrop-blur-sm">
+                    <p className="px-2 pb-2 text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">Pick specializations</p>
+                    <div className="max-h-64 overflow-auto pr-1">
+                      {specializationOptions.map((option) => {
+                        const checked = selectedSpecializations.includes(option);
+
+                        return (
+                          <label key={option} className="flex cursor-pointer items-center justify-between rounded-2xl px-3 py-2 text-sm font-semibold text-medics-dark transition-colors hover:bg-medics-primary/8">
+                            <span>{option}</span>
+                            <span className={`grid h-5 w-5 place-items-center rounded-full border ${checked ? "border-medics-primary bg-medics-primary text-white" : "border-medics-light/70 bg-medics-bg/70 text-transparent"}`}>
+                              <Check size={12} />
+                            </span>
+                            <input type="checkbox" checked={checked} onChange={() => toggleSpecialization(option)} className="sr-only" />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpecializationOpen(false);
+                    setGenderOpen((current) => !current);
+                  }}
+                  className="inline-flex min-w-48 items-center justify-between gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/55 px-4 py-3 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary/80"
+                >
+                  <span>{genderFilter ? genderFilter[0].toUpperCase() + genderFilter.slice(1) : "Any gender"}</span>
+                  <ChevronDown size={16} className={`shrink-0 transition-transform ${genderOpen ? "rotate-180" : ""}`} />
+                </button>
+
+                {genderOpen && (
+                  <div className="absolute left-0 z-20 mt-2 w-48 rounded-3xl border border-medics-light/70 bg-medics-bg/95 p-2 shadow-2xl backdrop-blur-sm">
+                    {[
+                      { value: "", label: "Any gender" },
+                      { value: "male", label: "Male" },
+                      { value: "female", label: "Female" },
+                    ].map((option) => (
+                      <button
+                        key={option.label}
+                        type="button"
+                        onClick={() => {
+                          setGenderFilter(option.value);
+                          setGenderOpen(false);
+                          setPage(1);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-2xl px-3 py-2 text-left text-sm font-semibold transition-colors hover:bg-medics-primary/8 ${genderFilter === option.value ? "text-medics-primary" : "text-medics-dark"}`}
+                      >
+                        <span>{option.label}</span>
+                        {genderFilter === option.value ? <Check size={14} /> : null}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <input
+                value={walletBalanceFilter}
+                onChange={(e) => setWalletBalanceFilter(e.target.value)}
+                placeholder="Min wallet balance"
+                type="number"
+                min="0"
+                step="0.01"
+                className="w-44 rounded-2xl border border-medics-light/60 bg-medics-bg/55 px-4 py-3 text-sm font-semibold text-medics-dark outline-none placeholder:text-medics-accent/70 focus:border-medics-secondary"
+              />
+
+              <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3 text-sm font-semibold text-medics-dark">Total: {meta.total}</div>
+              <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3 text-sm font-semibold text-medics-dark">Page {meta.page} / {meta.totalPages}</div>
+              <button onClick={clearFilters} className="rounded-2xl border border-medics-light/60 bg-medics-bg/55 px-4 py-3 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary/80">Clear</button>
+            </div>
           </div>
 
-          {activeView === "manage" && (
-            <div className="overflow-hidden rounded-[1.5rem] border border-medics-light/60">
-              <table className="min-w-full divide-y divide-medics-light/50">
-                <thead className="bg-medics-bg/55">
-                  <tr className="text-left text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary">
-                    <th className="px-4 py-3">Doctor</th>
-                    <th className="px-4 py-3">Specialization</th>
-                    <th className="px-4 py-3">Account</th>
-                    <th className="px-4 py-3">Schedule</th>
-                    <th className="px-4 py-3">Actions</th>
+          <div className="overflow-hidden rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
+            <table className="min-w-full divide-y divide-medics-light/50">
+              <thead className="bg-medics-bg/55">
+                <tr className="text-left text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary">
+                  <th className="px-4 py-3">Doctor</th>
+                  <th className="px-4 py-3">Specialization</th>
+                  <th className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={cycleSessionPriceSort}
+                      className="inline-flex items-center gap-2 rounded-xl border border-medics-light/60 bg-medics-bg/35 px-3 py-2 text-left text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary transition-all hover:border-medics-secondary/80 hover:text-medics-dark"
+                    >
+                      <span>Session price</span>
+                      {sessionPriceSort === "none" ? <ArrowDownUp size={14} /> : sessionPriceSort === "desc" ? <ArrowDown size={14} /> : <ArrowUp size={14} />}
+                    </button>
+                  </th>
+                  <th className="px-4 py-3">Metrics</th>
+                  <th className="px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-medics-light/40 bg-medics-bg/20">
+                {isLoading ? (
+                  <tr>
+                    <td colSpan="5" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">Loading doctors...</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-medics-light/40 bg-medics-bg/20">
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan="5" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">Loading doctors...</td>
-                    </tr>
-                  ) : doctors.length ? doctors.map((doctor) => (
-                    <tr key={doctor.id} className="text-sm text-medics-dark">
-                      <td className="px-4 py-4">
-                        <p className="font-bold">{doctor.user?.first_name} {doctor.user?.last_name}</p>
-                        <p className="text-xs text-medics-accent">{doctor.user?.email}</p>
-                      </td>
-                      <td className="px-4 py-4">{doctor.specialization}</td>
-                      <td className="px-4 py-4">
-                        <p className="font-semibold">{doctor.user?.user_status}</p>
-                        <p className="text-xs text-medics-accent">${doctor.session_price}</p>
-                      </td>
-                      <td className="px-4 py-4 text-xs font-semibold text-medics-accent">{doctor.schedules_count} schedules · {doctor.vacations_count} vacations</td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap gap-2">
-                          <button onClick={() => startEdit(doctor)} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><PencilLine size={14} />Edit</button>
-                          <button onClick={() => deleteDoctorMutation.mutate(doctor.id)} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-200"><Trash2 size={14} />Delete</button>
-                        </div>
-                      </td>
-                    </tr>
-                  )) : (
-                    <tr>
-                      <td colSpan="5" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">No doctors found.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                ) : doctors.length ? doctors.map((doctor) => (
+                  <tr key={doctor.id} onClick={() => navigate(`/admin/doctors/${doctor.id}/profile`)} className="cursor-pointer text-sm text-medics-dark transition-colors hover:bg-medics-primary/8">
+                    <td className="px-4 py-4">
+                      <p className="font-bold">{getDoctorUser(doctor)?.first_name} {getDoctorUser(doctor)?.last_name}</p>
+                      <p className="text-xs text-medics-accent">{getDoctorUser(doctor)?.email}</p>
+                    </td>
+                    <td className="px-4 py-4">{getDoctorAttributes(doctor)?.specialization}</td>
+                    <td className="px-4 py-4 font-semibold text-medics-dark">${Number(getDoctorAttributes(doctor)?.session_price ?? 0).toFixed(2)}</td>
+                    <td className="px-4 py-4">
+                      <p className="font-semibold">Status: {getDoctorAttributes(doctor)?.status ?? getDoctorUser(doctor)?.user_status ?? "-"}</p>
+                      <p className="text-xs text-medics-accent">Wallet: ${getDoctorAttributes(doctor)?.wallet_balance ?? getDoctorUser(doctor)?.wallet_balance ?? "0.00"}</p>
+                      <p className="text-xs text-medics-accent">Appointments: {getDoctorAttributes(doctor)?.appointments_count ?? 0} · Rating: {Number(getDoctorAttributes(doctor)?.rating_average ?? 0).toFixed(1)}</p>
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={(event) => { event.stopPropagation(); navigate(`/admin/schedules/${doctor.id}`); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><CalendarDays size={14} />Scheduale</button>
+                        <button onClick={(event) => { event.stopPropagation(); navigate(`/admin/doctors/${doctor.id}/reviews`); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><MessageSquare size={14} />Reviews</button>
+                        <button onClick={(event) => { event.stopPropagation(); startEdit(doctor); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><PencilLine size={14} />Edit</button>
+                        <button onClick={(event) => { event.stopPropagation(); deleteDoctorMutation.mutate(doctor.id); }} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-200"><Trash2 size={14} />Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                )) : (
+                  <tr>
+                    <td colSpan="4" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">No doctors found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <div className="mt-4 flex items-center justify-between gap-3 text-sm font-semibold text-medics-accent">
+              <button disabled={meta.page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-xl border border-medics-light/60 px-3 py-2 disabled:opacity-40">Previous</button>
+              <button disabled={meta.page >= meta.totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-xl border border-medics-light/60 px-3 py-2 disabled:opacity-40">Next</button>
             </div>
-          )}
-
-          {activeView === "schedules" && (
-            <div className="space-y-3">
-              {doctorOptions.map((doctor) => (
-                <div key={doctor.id} className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-bold text-medics-dark">{doctor.user?.first_name} {doctor.user?.last_name}</p>
-                      <p className="text-sm text-medics-accent">{doctor.specialization}</p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-medics-primary/12 px-3 py-1 text-xs font-bold text-medics-secondary">
-                      <CalendarDays size={12} />
-                      {doctor.schedules_count} schedules
-                    </span>
-                  </div>
-                  <div className="mt-3 grid gap-2 md:grid-cols-2">
-                    {(doctor.schedules ?? []).map((schedule) => (
-                      <div key={schedule.id} className="rounded-xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2 text-sm font-medium text-medics-dark">{schedule.day_of_week} · {schedule.start_time}-{schedule.end_time} · {schedule.status}</div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeView === "vacations" && (
-            <div className="space-y-3">
-              {doctorOptions.map((doctor) => (
-                <div key={doctor.id} className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-bold text-medics-dark">{doctor.user?.first_name} {doctor.user?.last_name}</p>
-                      <p className="text-sm text-medics-accent">{doctor.vacations_count} vacation records</p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-medics-primary/12 px-3 py-1 text-xs font-bold text-medics-secondary">
-                      <ArrowLeftRight size={12} />
-                      Ready for leave planning
-                    </span>
-                  </div>
-                  <div className="mt-3 grid gap-2 md:grid-cols-2">
-                    {(doctor.vacations ?? []).map((vacation) => (
-                      <div key={vacation.id} className="rounded-xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2 text-sm font-medium text-medics-dark">{vacation.start_date} → {vacation.end_date} · {vacation.status}</div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="mt-4 flex items-center justify-between gap-3 text-sm font-semibold text-medics-accent">
-            <button disabled={meta.page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-xl border border-medics-light/60 px-3 py-2 disabled:opacity-40">Previous</button>
-            <button disabled={meta.page >= meta.totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-xl border border-medics-light/60 px-3 py-2 disabled:opacity-40">Next</button>
           </div>
-        </div>
-      </section>
+        </section>
       </div>
     </>
   );
@@ -336,5 +392,3 @@ function FieldGroup({ label, children }) {
     </label>
   );
 }
-
-const inputClass = "input";

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   BriefcaseMedical,
@@ -18,30 +18,57 @@ import { useDoctorProfile } from "../repos/doctorRepo";
 
 export default function ProfilePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { doctorId: doctorIdParam } = useParams();
   const { user } = useAuthStore();
 
-  const doctorId = useMemo(() => {
-    return user?.id ?? user?.attributes?.id ?? user?.doctor_id ?? null;
-  }, [user]);
+  const isAdminView = location.pathname.startsWith("/admin/");
 
-  const { data, isLoading, isError } = useDoctorProfile(doctorId);
+  const profileDoctorId = useMemo(() => {
+    if (doctorIdParam) {
+      return Number(doctorIdParam);
+    }
+
+    return (
+      user?.relationships?.doctor?.id ??
+      user?.relationships?.doctor?.attributes?.id ??
+      user?.doctor_id ??
+      user?.attributes?.doctor_id ??
+      null
+    );
+  }, [doctorIdParam, user]);
+
+  const { data, isLoading, isError } = useDoctorProfile(profileDoctorId);
 
   const doctorData = data?.data;
   const details = doctorData?.attributes;
   const account = doctorData?.relationships?.user;
 
   const fullName = `${account?.first_name ?? "Doctor"} ${account?.last_name ?? ""}`.trim();
+  const returnToSummary = Boolean(location.state?.fromSummary || location.state?.openSummary);
 
   return (
     <main className="min-h-screen w-full bg-linear-to-br from-medics-bg  p-4 sm:p-6">
       <div className="mx-auto max-w-6xl space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-4 backdrop-blur-sm">
           <button
-            onClick={() => navigate("/doctors/dashboard")}
+            onClick={() => {
+              if (isAdminView) {
+                navigate("/admin/doctors");
+                return;
+              }
+
+              if (returnToSummary) {
+                navigate(-1);
+                return;
+              }
+
+              navigate("/doctors/dashboard");
+            }}
             className="inline-flex items-center gap-2 rounded-xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary"
           >
             <ArrowLeft size={16} />
-            Back to Dashboard
+            {isAdminView ? "Back to Doctors" : returnToSummary ? "Back to Summary" : "Back to Dashboard"}
           </button>
         </header>
 

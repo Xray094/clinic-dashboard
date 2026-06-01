@@ -4,29 +4,37 @@ import {
   CalendarDays,
   ClipboardList,
   CircleCheckBig,
+  FileText,
   LayoutDashboard,
   MessageSquare,
   LogOut,
   UserCircle2,
+  BedDouble,
   Stethoscope,
   Bell,
   Sparkles,
   LoaderCircle,
   Sun,
   Moon,
+  Search,
 } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
-import { useDoctorDashboard } from "../repos/doctorRepo";
+import { useDoctorDashboard, useDoctorSummaryQuery } from "../repos/doctorRepo";
 import ChatWorkspace from "../components/ChatWorkspace";
 import { useChatWorkspace } from "../hooks/useChatWorkspace";
+import DoctorAgendaPanel from "../components/DoctorAgendaPanel";
+import { useMyDoctorAgenda } from "../repos/doctorRepo";
+import DoctorVacationsPanel from "../components/DoctorVacationsPanel";
 
 export default function HomePage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuthStore();
   const { data, isLoading, isError } = useDoctorDashboard();
+  const { data: agendaData, isLoading: agendaLoading } = useMyDoctorAgenda();
   const [theme, setTheme] = useState("dark");
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [summarySearch, setSummarySearch] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const chatWorkspace = useChatWorkspace({ isChatOpen: activeTab === "chat" });
 
@@ -46,6 +54,12 @@ export default function HomePage() {
     if (location.state?.openChat) {
       setActiveTab("chat");
       navigate(location.pathname, { replace: true, state: {} });
+    } else if (location.state?.openSchedule) {
+      setActiveTab("appointments");
+      navigate(location.pathname, { replace: true, state: {} });
+    } else if (location.state?.openSummary) {
+      setActiveTab("summary");
+      navigate(location.pathname, { replace: true, state: {} });
     }
   }, [location, navigate]);
 
@@ -60,26 +74,46 @@ export default function HomePage() {
     completed_today: data?.completed_today ?? 0,
   };
 
+  const agenda = agendaData?.data?.attributes?.agenda ?? [];
+
+  const { data: summaryData, isLoading: summaryLoading } = useDoctorSummaryQuery(summarySearch);
+
+  const nextAppointment = useMemo(() => {
+    const flattenedAppointments = agenda.flatMap((day) =>
+      (day.booked_appointments ?? []).map((appointment) => ({
+        ...appointment,
+        full_date: day.full_date,
+        day_name: day.day_name,
+        day_number: day.day_number,
+        month_name: day.month_name,
+      })),
+    );
+
+    return flattenedAppointments.find((appointment) => appointment.status === "pending") ?? flattenedAppointments[0] ?? null;
+  }, [agenda]);
+
   const dashboardCards = [
     {
       title: "Today's Appointments",
       value: stats.today_appointments,
-      hint: "Scheduled for this day",
+      hint: "Scheduled for today",
       icon: <CalendarDays size={20} />,
     },
     {
       title: "Pending Appointments",
       value: stats.pending_appointments,
-      hint: "Need confirmation or follow-up",
+      hint: "To be completed",
       icon: <ClipboardList size={20} />,
     },
     {
       title: "Completed Today",
       value: stats.completed_today,
-      hint: "Marked complete today",
+      hint: "Completed today",
       icon: <CircleCheckBig size={20} />,
     },
   ];
+
+  const summaryPatients = summaryData?.data?.patients ?? [];
 
   const handleLogout = () => {
     logout();
@@ -97,6 +131,18 @@ export default function HomePage() {
 
     setNotificationsOpen(false);
     setActiveTab("chat");
+  };
+
+  const openAppointmentPage = (appointmentId) => {
+    navigate(`/doctors/appointments/${appointmentId}`);
+  };
+
+  const openPatientProfile = (patientId) => {
+    navigate(`/patients/${patientId}`, { state: { fromSummary: true } });
+  };
+
+  const openPatientAppointments = (patientId) => {
+    navigate(`/doctors/summary/patients/${patientId}/appointments`);
   };
 
   const toggleTheme = () => {
@@ -146,9 +192,27 @@ export default function HomePage() {
               <LayoutDashboard size={18} />
               Dashboard
             </button>
-            <button className="flex w-full items-center gap-3 rounded-xl border border-medics-light/70 bg-medics-bg/30 px-4 py-3 text-left text-sm font-semibold text-medics-accent transition-colors hover:border-medics-secondary/70 hover:text-medics-dark">
+            <button
+              onClick={() => setActiveTab("appointments")}
+              className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
+                activeTab === "appointments"
+                  ? "border-medics-primary/50 bg-medics-primary/20 text-medics-dark"
+                  : "border-medics-light/70 bg-medics-bg/30 text-medics-accent hover:border-medics-secondary/70 hover:text-medics-dark"
+              }`}
+            >
               <CalendarDays size={18} />
-              Appointments
+              Scheduale
+            </button>
+            <button
+              onClick={() => setActiveTab("summary")}
+              className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
+                activeTab === "summary"
+                  ? "border-medics-primary/50 bg-medics-primary/20 text-medics-dark"
+                  : "border-medics-light/70 bg-medics-bg/30 text-medics-accent hover:border-medics-secondary/70 hover:text-medics-dark"
+              }`}
+            >
+              <FileText size={18} />
+              Summary
             </button>
             <button
               onClick={() => {
@@ -168,6 +232,17 @@ export default function HomePage() {
                   {unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}
                 </span>
               )}
+            </button>
+            <button
+              onClick={() => setActiveTab("vacations")}
+              className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
+                activeTab === "vacations"
+                  ? "border-medics-primary/50 bg-medics-primary/20 text-medics-dark"
+                  : "border-medics-light/70 bg-medics-bg/30 text-medics-accent hover:border-medics-secondary/70 hover:text-medics-dark"
+              }`}
+            >
+              <BedDouble size={18} />
+              Vacations
             </button>
           </nav>
 
@@ -266,66 +341,151 @@ export default function HomePage() {
             </div>
           ) : (
             <>
-              <section className="grid gap-4 md:grid-cols-3">
-                {dashboardCards.map((card) => (
-                  <article
-                    key={card.title}
-                    className="rounded-2xl border border-medics-light/60 bg-linear-to-b from-medics-bg/30 to-medics-bg/10 p-5"
-                  >
-                    <div className="mb-4 inline-flex rounded-xl bg-medics-primary/15 p-2 text-medics-accent">
-                      {card.icon}
-                    </div>
-                    <h2 className="text-sm font-bold text-medics-secondary">{card.title}</h2>
-                    <p className="mt-2 text-4xl font-black leading-none text-medics-dark">{card.value}</p>
-                    <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-medics-accent/85">{card.hint}</p>
-                  </article>
-                ))}
-              </section>
+              {activeTab === "dashboard" ? (
+                <section className="space-y-6">
+                  <section className="grid gap-4 md:grid-cols-3">
+                    {dashboardCards.map((card) => (
+                      <article
+                        key={card.title}
+                        className="rounded-2xl border border-medics-light/60 bg-linear-to-b from-medics-bg/30 to-medics-bg/10 p-5"
+                      >
+                        <div className="mb-4 inline-flex rounded-xl bg-medics-primary/15 p-2 text-medics-accent">
+                          {card.icon}
+                        </div>
+                        <h2 className="text-sm font-bold text-medics-secondary">{card.title}</h2>
+                        <p className="mt-2 text-4xl font-black leading-none text-medics-dark">{card.value}</p>
+                        <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-medics-accent/85">{card.hint}</p>
+                      </article>
+                    ))}
+                  </section>
 
-              <section className="mt-6 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-                <article className="rounded-2xl border border-medics-light/60 bg-medics-bg/20 p-5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-black text-medics-dark">Today Focus</h3>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-medics-primary/15 px-3 py-1 text-xs font-bold text-medics-accent">
-                      <Sparkles size={13} />
-                      On Track
+                  <article className="rounded-2xl border border-medics-light/60 bg-medics-bg/20 p-5">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-black text-medics-dark">Next Appointment</h3>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-medics-primary/15 px-3 py-1 text-xs font-bold text-medics-accent">
+                        <Sparkles size={13} />
+                        Upcoming
+                      </span>
+                    </div>
+
+                    {nextAppointment ? (
+                      <div className="mt-4 rounded-2xl border border-medics-light/60 bg-medics-bg/30 p-4">
+                        <p className="text-sm font-bold text-medics-dark">{nextAppointment.patient_name}</p>
+                        <p className="mt-1 text-sm text-medics-accent">{nextAppointment.reason}</p>
+                        <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold text-medics-accent">
+                          <span className="rounded-full border border-medics-light/60 bg-medics-bg/40 px-3 py-1">
+                            {nextAppointment.day_name} {nextAppointment.day_number} {nextAppointment.month_name}
+                          </span>
+                          <span className="rounded-full border border-medics-light/60 bg-medics-bg/40 px-3 py-1">
+                            {nextAppointment.start_time} - {nextAppointment.end_time}
+                          </span>
+                          <span className="rounded-full border border-medics-light/60 bg-medics-bg/40 px-3 py-1">
+                            {nextAppointment.status}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-4 rounded-2xl border border-dashed border-medics-light/60 bg-medics-bg/25 px-4 py-6 text-sm font-semibold text-medics-accent">
+                        No upcoming appointment found.
+                      </div>
+                    )}
+                  </article>
+                </section>
+              ) : activeTab === "vacations" ? (
+                <div className="mt-6">
+                  <DoctorVacationsPanel />
+                </div>
+              ) : activeTab === "summary" ? (
+                <section className="mt-6 rounded-2xl border border-medics-light/60 bg-medics-bg/20 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-lg font-black text-medics-dark">Summary</h3>
+                      <p className="text-sm font-medium text-medics-accent">Patients with completed visits and consultations at this doctor.</p>
+                    </div>
+                    <span className="inline-flex items-center gap-2 rounded-full bg-medics-primary/15 px-3 py-1 text-xs font-bold text-medics-accent">
+                      <FileText size={13} />
+                      {summaryPatients.length} patients
                     </span>
                   </div>
-                  <div className="mt-4 space-y-3">
-                    <div className="rounded-xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3 text-sm font-medium text-medics-accent">
-                      Appointment desk is clear and synced.
-                    </div>
-                    <div className="rounded-xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3 text-sm font-medium text-medics-accent">
-                      Keep follow-up pace steady during afternoon slots.
-                    </div>
-                    <div className="rounded-xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3 text-sm font-medium text-medics-accent">
-                      Review pending appointments from the Appointments tab.
-                    </div>
-                  </div>
-                </article>
 
-                <article className="rounded-2xl border border-medics-light/60 bg-medics-bg/20 p-5">
-                  <h3 className="text-lg font-black text-medics-dark">Status Summary</h3>
-                  <div className="mt-4 space-y-3 text-sm font-semibold">
-                    <div className="flex items-center justify-between rounded-xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
-                      <span className="text-medics-secondary">Today</span>
-                      <span className="text-medics-dark">{stats.today_appointments}</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded-xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
-                      <span className="text-medics-secondary">Pending</span>
-                      <span className="text-medics-dark">{stats.pending_appointments}</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded-xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
-                      <span className="text-medics-secondary">Completed</span>
-                      <span className="text-medics-dark">{stats.completed_today}</span>
+                  <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/30 p-3">
+                    <div className="flex flex-1 items-center gap-2 rounded-xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2">
+                      <Search size={16} className="text-medics-accent" />
+                      <input
+                        value={summarySearch}
+                        onChange={(event) => setSummarySearch(event.target.value)}
+                        className="w-full bg-transparent text-sm font-medium text-medics-dark outline-none placeholder:text-medics-accent"
+                        placeholder="Search patient by name"
+                      />
                     </div>
                   </div>
-                </article>
-              </section>
+
+                  <div className="mt-4 space-y-4">
+                    {summaryLoading ? (
+                      <div className="flex items-center gap-2 text-sm font-semibold text-medics-accent">
+                        <LoaderCircle size={16} className="animate-spin" />
+                        Loading summary...
+                      </div>
+                    ) : summaryPatients.length ? (
+                      summaryPatients.map((patientEntry) => (
+                        <article key={patientEntry.patient_id} className="rounded-3xl border border-medics-light/60 bg-medics-bg/35 p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <p className="text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">Completed patient</p>
+                              <h4 className="mt-1 text-lg font-black text-medics-dark">{patientEntry.patient_name}</h4>
+                              <p className="mt-1 text-sm text-medics-accent">{patientEntry.completed_appointments_count} completed appointments</p>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openPatientProfile(patientEntry.patient_id)}
+                                className="rounded-xl border border-medics-light/60 bg-medics-bg/40 px-4 py-2 text-xs font-bold text-medics-dark hover:border-medics-secondary"
+                              >
+                                Profile
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openPatientAppointments(patientEntry.patient_id)}
+                                className="rounded-xl border border-medics-primary/40 bg-medics-primary/15 px-4 py-2 text-xs font-bold text-medics-dark hover:border-medics-secondary"
+                              >
+                                Appointments
+                              </button>
+                            </div>
+                          </div>
+                          <p className="mt-3 text-xs font-semibold text-medics-accent">Last completed: {patientEntry.last_completed_at || "N/A"}</p>
+                        </article>
+                      ))
+                    ) : (
+                      <div className="rounded-2xl border border-dashed border-medics-light/60 bg-medics-bg/25 px-4 py-6 text-sm font-semibold text-medics-accent">
+                        No patients matched the current search.
+                      </div>
+                    )}
+                  </div>
+                </section>
+              ) : (
+                <div className="mt-6">
+                  <DoctorAgendaPanel
+                    title="Schedule"
+                    subtitle={agendaLoading ? "Loading agenda..." : "Your next 7 working days and appointments"}
+                    agenda={agenda}
+                    emptyMessage={agendaLoading ? "Loading agenda..." : "No working-day agenda found."}
+                    onSelectAppointment={openAppointmentPage}
+                  />
+                </div>
+              )}
             </>
           )}
         </section>
       </div>
     </main>
+  );
+}
+
+function MiniStat({ label, value }) {
+  return (
+    <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
+      <p className="text-[10px] font-bold uppercase tracking-wide text-medics-secondary">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-medics-dark">{value || "N/A"}</p>
+    </div>
   );
 }

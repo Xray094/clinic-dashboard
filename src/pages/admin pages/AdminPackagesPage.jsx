@@ -1,0 +1,214 @@
+import { useState } from "react";
+import { PackagePlus, PencilLine, Search, Trash2 } from "lucide-react";
+import { useDeletePackageMutation, usePackageQuery, useSavePackageMutation } from "../../repos/adminRepo";
+
+const emptyForm = {
+  name: "",
+  description: "",
+  balance_amount: "",
+};
+
+export default function AdminPackagesPage() {
+  const [search, setSearch] = useState("");
+  const [selectedPackage, setSelectedPackage] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [isFormVisible, setIsFormVisible] = useState(false);
+
+  const { data, isLoading } = usePackageQuery();
+  const savePackageMutation = useSavePackageMutation();
+  const deletePackageMutation = useDeletePackageMutation();
+  const packages = (data?.data ?? []).filter((pkg) => {
+    const packageAttributes = pkg.attributes ?? pkg;
+    const needle = search.trim().toLowerCase();
+    if (!needle) {
+      return true;
+    }
+
+    return [packageAttributes.name, packageAttributes.description].filter(Boolean).some((value) => String(value).toLowerCase().includes(needle));
+  });
+
+  const startCreate = () => {
+    setSelectedPackage(null);
+    setForm(emptyForm);
+    setIsFormVisible(true);
+  };
+
+  const startEdit = (pkg) => {
+    const packageAttributes = pkg.attributes ?? pkg;
+
+    setSelectedPackage(pkg);
+    setForm({
+      name: packageAttributes.name ?? "",
+      description: packageAttributes.description ?? "",
+      balance_amount: packageAttributes.balance_amount ?? "",
+    });
+    setIsFormVisible(true);
+  };
+
+  const closeForm = () => {
+    setIsFormVisible(false);
+    setSelectedPackage(null);
+    setForm(emptyForm);
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    savePackageMutation.mutate(
+      {
+        id: selectedPackage?.id,
+        ...form,
+      },
+      {
+        onSuccess: () => {
+          closeForm();
+        },
+      },
+    );
+  };
+
+  return (
+    <>
+      <div className="space-y-4">
+      <section className="space-y-4">
+        <div className="rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Packages</p>
+              <h2 className="mt-1 text-xl font-black text-medics-dark">Add or delete package plans</h2>
+              <p className="mt-1 text-sm font-medium text-medics-accent">The package list is loaded from Laravel and can be maintained directly here.</p>
+            </div>
+            <button
+              onClick={startCreate}
+              className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20"
+            >
+              <PackagePlus size={16} />
+              New package
+            </button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-3">
+            <div className="flex min-w-72 flex-1 items-center rounded-2xl border border-medics-light/60 bg-medics-bg/35">
+              <Search size={16} className="ml-4 text-medics-accent" />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search packages..."
+                className="w-full bg-transparent px-3 py-3 text-sm outline-none text-medics-dark"
+              />
+            </div>
+            <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3 text-sm font-semibold text-medics-dark">
+              Total: {data?.meta?.total ?? 0}
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
+          <table className="min-w-full divide-y divide-medics-light/50">
+            <thead className="bg-medics-bg/55">
+              <tr className="text-left text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary">
+                <th className="px-4 py-3">Package</th>
+                <th className="px-4 py-3">Balance</th>
+                <th className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-medics-light/40 bg-medics-bg/20">
+              {isLoading ? (
+                <tr>
+                  <td colSpan="3" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">
+                    Loading packages...
+                  </td>
+                </tr>
+              ) : packages.length ? (
+                packages.map((pkg) => {
+                  const packageAttributes = pkg.attributes ?? pkg;
+
+                  return (
+                    <tr key={pkg.id} className="text-sm text-medics-dark">
+                      <td className="px-4 py-4">
+                        <p className="font-bold">{packageAttributes.name}</p>
+                        <p className="text-xs text-medics-accent">{packageAttributes.description}</p>
+                      </td>
+                      <td className="px-4 py-4">${packageAttributes.balance_amount}</td>
+                      <td className="px-4 py-4">
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => startEdit(pkg)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"
+                          >
+                            <PencilLine size={14} />
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => deletePackageMutation.mutate(pkg.id)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-200"
+                          >
+                            <Trash2 size={14} />
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan="3" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">
+                    No packages found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      </div>
+
+      {isFormVisible ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-xl rounded-[1.75rem] border border-medics-light/60 bg-medics-bg p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-medics-light/50 pb-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Package form</p>
+                <h2 className="mt-1 text-xl font-black text-medics-dark">{selectedPackage ? "Edit package" : "Create package"}</h2>
+              </div>
+              <button type="button" onClick={closeForm} className="rounded-xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2 text-sm font-bold text-medics-dark hover:border-medics-secondary">
+                Close
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              <Field label="Name">
+                <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className="input" />
+              </Field>
+              <Field label="Description">
+                <textarea rows="4" value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="input" />
+              </Field>
+              <Field label="Balance amount">
+                <input value={form.balance_amount} onChange={(event) => setForm((current) => ({ ...current, balance_amount: event.target.value }))} className="input" />
+              </Field>
+              <button
+                type="submit"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20"
+              >
+                <PackagePlus size={16} />
+                {selectedPackage ? "Update package" : "Save package"}
+              </button>
+              <button type="button" onClick={closeForm} className="w-full rounded-2xl border border-medics-light/60 px-4 py-3 text-sm font-bold text-medics-dark">
+                Cancel
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Field({ label, children }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="ml-1 text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">{label}</span>
+      {children}
+    </label>
+  );
+}

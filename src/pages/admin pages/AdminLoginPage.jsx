@@ -5,7 +5,12 @@ import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { AlertCircle, Eye, EyeOff, Lock, Mail, Shield, ArrowRight, Sparkles } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
-import { loginMockAccount, mockAdminCredentials } from "../../services/mockClinicStore";
+import { login } from "../../services/loginService";
+
+const adminCredentials = {
+  email: "admin@test.com",
+  password: "password",
+};
 
 const schema = z.object({
   email: z.string().email("Enter a valid email address"),
@@ -24,22 +29,18 @@ export default function AdminLoginPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: mockAdminCredentials,
+    defaultValues: adminCredentials,
   });
 
   useEffect(() => {
-    const currentRole = user?.role ?? user?.attributes?.role ?? user?.roles?.[0];
+    const currentRole = user?.role ?? user?.attributes?.role ?? user?.roles?.[0] ?? user?.attributes?.roles?.[0];
     if (isAuthenticated && currentRole === "admin") {
       navigate("/admin/dashboard", { replace: true });
     }
   }, [isAuthenticated, navigate, user]);
 
   const handleLogin = async (payload) => {
-    const response = loginMockAccount({ ...payload, role: "admin" });
-
-    if (!response) {
-      return;
-    }
+    const response = await login(payload, { role: "admin" });
 
     setAuth(response.data.user, response.data.token);
     navigate("/admin/dashboard", { replace: true });
@@ -59,18 +60,18 @@ export default function AdminLoginPage() {
         </div>
 
         <div className="max-w-lg space-y-6">
-          <p className="text-sm font-bold uppercase tracking-[0.24em] text-white/70">Mock admin login</p>
-          <h2 className="text-5xl font-black leading-tight text-white">Manage doctors, patients, and schedules before the backend is ready.</h2>
-          <p className="text-base leading-7 text-white/75">This login is wired to the same future-ready shape as the Laravel backend. Every record is mock today, but the layouts and payloads mirror the models already.</p>
+          <p className="text-sm font-bold uppercase tracking-[0.24em] text-white/70">Admin login</p>
+          <h2 className="text-5xl font-black leading-tight text-white">Manage doctors, patients, secretaries, and packages from live data.</h2>
+          <p className="text-base leading-7 text-white/75">This screen now authenticates directly against the Laravel admin login endpoint.</p>
         </div>
 
         <div className="grid gap-3 rounded-4xl border border-white/15 bg-white/10 p-6 text-white backdrop-blur-sm">
           <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.2em] text-white/75">
             <Sparkles size={14} />
-            Default credentials
+            Test credentials
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/8 px-4 py-3 text-sm font-semibold">Email: {mockAdminCredentials.email}</div>
-          <div className="rounded-2xl border border-white/10 bg-white/8 px-4 py-3 text-sm font-semibold">Password: {mockAdminCredentials.password}</div>
+          <div className="rounded-2xl border border-white/10 bg-white/8 px-4 py-3 text-sm font-semibold">Email: {adminCredentials.email}</div>
+          <div className="rounded-2xl border border-white/10 bg-white/8 px-4 py-3 text-sm font-semibold">Password: {adminCredentials.password}</div>
         </div>
       </section>
 
@@ -113,12 +114,12 @@ export default function AdminLoginPage() {
             <button
               type="button"
               onClick={() => {
-                setValue("email", mockAdminCredentials.email);
-                setValue("password", mockAdminCredentials.password);
+                setValue("email", adminCredentials.email);
+                setValue("password", adminCredentials.password);
               }}
               className="w-full rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary"
             >
-              Fill mock admin credentials
+              Fill admin test credentials
             </button>
           </form>
         </div>

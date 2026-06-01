@@ -1,16 +1,17 @@
 import { useMemo } from "react";
-import { BadgeCheck, CalendarDays, ClipboardList, HeartPulse, LoaderCircle, Stethoscope, BedDouble, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, BadgeDollarSign, Box, HeartPulse, LoaderCircle, Stethoscope } from "lucide-react";
 import { useAdminOverview } from "../../repos/adminRepo";
+
+const formatMoney = (value) => Number(value ?? 0).toFixed(2);
 
 const statCards = [
   { key: "doctors", label: "Doctors", icon: Stethoscope },
   { key: "patients", label: "Patients", icon: HeartPulse },
-  { key: "appointments", label: "Appointments", icon: ClipboardList },
-  { key: "schedules", label: "Schedules", icon: CalendarDays },
-  { key: "vacations", label: "Vacations", icon: BedDouble },
+  { key: "packages", label: "Packages", icon: Box },
+  { key: "revenue", label: "Revenue", icon: BadgeDollarSign },
 ];
 
-const formatName = (person) => `${person?.user?.first_name ?? "Unknown"} ${person?.user?.last_name ?? ""}`.trim();
+const formatName = (person) => `${person?.relationships?.user?.first_name ?? "Unknown"} ${person?.relationships?.user?.last_name ?? ""}`.trim();
 
 export default function AdminDashboardPage() {
   const { data, isLoading, isError } = useAdminOverview();
@@ -22,7 +23,7 @@ export default function AdminDashboardPage() {
 
     return statCards.map((card) => ({
       ...card,
-      value: data.totals[card.key] ?? 0,
+      value: card.key === "revenue" ? formatMoney(data.revenue) : data.totals[card.key] ?? 0,
     }));
   }, [data]);
 
@@ -37,7 +38,7 @@ export default function AdminDashboardPage() {
     <div className="rounded-[1.75rem] border border-red-400/40 bg-red-500/10 p-5 text-sm font-semibold text-red-200">Could not load admin overview.</div>
   ) : (
     <div className="space-y-6">
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
 
@@ -49,7 +50,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-medics-primary/12 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary">
                   <BadgeCheck size={12} />
-                  Live mock
+                  Live API
                 </span>
               </div>
               <p className="mt-4 text-sm font-bold uppercase tracking-[0.18em] text-medics-secondary">{card.label}</p>
@@ -59,33 +60,20 @@ export default function AdminDashboardPage() {
         })}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+      <section className="grid gap-4">
         <article className="rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Overview</p>
-              <h2 className="mt-1 text-xl font-black text-medics-dark">Admin summary</h2>
+              <h2 className="mt-1 text-xl font-black text-medics-dark">Admin snapshot</h2>
             </div>
             <ArrowUpRight size={20} className="text-medics-accent" />
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <InfoChip label="Today appointments" value={data.focus.today_appointments} />
-            <InfoChip label="Pending appointments" value={data.focus.pending_appointments} />
-            <InfoChip label="Completed appointments" value={data.focus.completed_appointments} />
-            <InfoChip label="Active schedules" value={data.focus.active_schedules} />
-            <InfoChip label="Vacation days" value={data.focus.vacation_days} />
-            <InfoChip label="Active accounts" value={data.totals.active_accounts} />
-          </div>
-        </article>
-
-        <article className="rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Quick notes</p>
-          <h2 className="mt-1 text-xl font-black text-medics-dark">What is ready now</h2>
-          <div className="mt-4 space-y-3 text-sm font-medium text-medics-accent">
-            <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">Doctor accounts use register-style forms with login-ready credentials.</div>
-            <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">Appointments are paginated and support delete-only admin review.</div>
-            <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">Schedules and vacation days are separated so backend mapping stays simple later.</div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <InfoChip label="Top patient appointments" value={data.focus.top_patient_appointments} />
+            <InfoChip label="Highest doctor rating" value={data.focus.highest_doctor_rating} />
+            <InfoChip label="Total revenue" value={`$${formatMoney(data.revenue)}`} />
           </div>
         </article>
       </section>
@@ -94,19 +82,19 @@ export default function AdminDashboardPage() {
         <OverviewList title="Recent doctors" items={data.recent_doctors} emptyLabel="No doctors yet" renderItem={(doctor) => (
           <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
             <p className="font-bold text-medics-dark">{formatName(doctor)}</p>
-            <p className="text-sm text-medics-accent">{doctor.specialization}</p>
+            <p className="text-sm text-medics-accent">{doctor.attributes?.specialization} · Rating {Number(doctor.attributes?.rating_average ?? 0).toFixed(1)}</p>
           </div>
         )} />
-        <OverviewList title="Recent appointments" items={data.recent_appointments} emptyLabel="No appointments yet" renderItem={(appointment) => (
+        <OverviewList title="Top patients" items={data.top_patients} emptyLabel="No patients yet" renderItem={(patient) => (
           <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
-            <p className="font-bold text-medics-dark">{formatName(appointment.patient)} with {formatName(appointment.doctor)}</p>
-            <p className="text-sm text-medics-accent">{appointment.appointment_date} · {appointment.status}</p>
+            <p className="font-bold text-medics-dark">{formatName(patient)}</p>
+            <p className="text-sm text-medics-accent">Appointments: {patient.attributes?.appointments_count ?? 0}</p>
           </div>
         )} />
-        <OverviewList title="Recent vacations" items={data.recent_vacations} emptyLabel="No vacations yet" renderItem={(vacation) => (
+        <OverviewList title="Packages" items={data.packages} emptyLabel="No packages yet" renderItem={(pkg) => (
           <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
-            <p className="font-bold text-medics-dark">{formatName(vacation.doctor)}</p>
-            <p className="text-sm text-medics-accent">{vacation.start_date} to {vacation.end_date}</p>
+            <p className="font-bold text-medics-dark">{pkg.attributes?.name}</p>
+            <p className="text-sm text-medics-accent">Balance {pkg.attributes?.balance_amount}</p>
           </div>
         )} />
       </section>

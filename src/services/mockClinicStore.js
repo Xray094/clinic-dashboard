@@ -151,7 +151,7 @@ const createSeedState = () => ({
     { id: "44", user_id: "11", emergency_contact_name: "Rula Mansour", emergency_contact_phone: "+962 79 300 0004", allergies: "Seafood", chronic_diseases: "Migraine", weight: 59.9, height: 164, gender: "female", blood_type: "AB+", date_of_birth: "2000-11-22", created_at: "2026-05-11T09:00:00.000Z" },
   ],
   appointments: [
-    { id: "51", patient_id: "41", doctor_id: "21", appointment_date: "2026-05-12", start_time: "09:00", end_time: "09:30", status: "confirmed", reason: "Blood pressure follow-up", notes: "Bring recent lab results.", reminder_sent: true, created_at: "2026-05-10T10:00:00.000Z" },
+    { id: "51", patient_id: "41", doctor_id: "21", appointment_date: "2026-05-12", start_time: "09:00", end_time: "09:30", status: "pending", reason: "Blood pressure follow-up", notes: "Bring recent lab results.", reminder_sent: true, created_at: "2026-05-10T10:00:00.000Z" },
     { id: "52", patient_id: "42", doctor_id: "22", appointment_date: "2026-05-12", start_time: "10:00", end_time: "10:20", status: "pending", reason: "Annual checkup", notes: "First visit at clinic.", reminder_sent: false, created_at: "2026-05-10T10:10:00.000Z" },
     { id: "53", patient_id: "43", doctor_id: "23", appointment_date: "2026-05-13", start_time: "11:00", end_time: "11:30", status: "completed", reason: "Prenatal review", notes: "All good, schedule next trimester visit.", reminder_sent: true, created_at: "2026-05-10T10:20:00.000Z" },
     { id: "54", patient_id: "44", doctor_id: "21", appointment_date: "2026-05-14", start_time: "12:00", end_time: "12:30", status: "cancelled", reason: "Chest discomfort consultation", notes: "Patient rebooked after travel.", reminder_sent: false, created_at: "2026-05-10T10:30:00.000Z" },

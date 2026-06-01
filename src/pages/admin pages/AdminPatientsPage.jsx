@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { Plus, Search, PencilLine, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Gift, Plus, Search, PencilLine, Trash2 } from "lucide-react";
 import { useDeletePatientMutation, usePatientsQuery, useSavePatientMutation } from "../../repos/adminRepo";
+import { usePackageQuery } from "../../repos/adminRepo";
+import { useBuyPatientPackageMutation } from "../../repos/patientRepo";
+import PackageSelectionModal from "../../components/PackageSelectionModal";
 
 const emptyForm = {
   user: {
@@ -9,8 +13,6 @@ const emptyForm = {
     email: "",
     phone: "",
     password: "",
-    user_status: "active",
-    wallet_balance: "0.00",
   },
   emergency_contact_name: "",
   emergency_contact_phone: "",
@@ -26,17 +28,26 @@ const emptyForm = {
 const bloodTypes = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
 
 export default function AdminPatientsPage() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [selectedPatient, setSelectedPatient] = useState(null);
+  const [giftTargetPatient, setGiftTargetPatient] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
-  const { data, isLoading } = usePatientsQuery({ page, perPage: 5, search });
+  const { data, isLoading } = usePatientsQuery({ page, search, status: statusFilter });
+  const { data: packagesData } = usePackageQuery();
   const savePatientMutation = useSavePatientMutation();
   const deletePatientMutation = useDeletePatientMutation();
+  const buyPatientPackageMutation = useBuyPatientPackageMutation("admin");
   const patients = data?.data ?? [];
+  const packages = packagesData?.data ?? [];
   const meta = data?.meta ?? { page: 1, totalPages: 1, total: 0 };
+
+  const getPatientUser = (patient) => patient.relationships?.user ?? null;
+  const getPatientAttributes = (patient) => patient.attributes ?? patient;
 
   const startCreate = () => {
     setSelectedPatient(null);
@@ -45,27 +56,28 @@ export default function AdminPatientsPage() {
   };
 
   const startEdit = (patient) => {
+    const patientUser = getPatientUser(patient);
+    const patientAttributes = getPatientAttributes(patient);
+
     setSelectedPatient(patient);
     setForm({
       user: {
-        id: patient.user?.id,
-        first_name: patient.user?.first_name ?? "",
-        last_name: patient.user?.last_name ?? "",
-        email: patient.user?.email ?? "",
-        phone: patient.user?.phone ?? "",
+        id: patientUser?.id,
+        first_name: patientUser?.first_name ?? "",
+        last_name: patientUser?.last_name ?? "",
+        email: patientUser?.email ?? "",
+        phone: patientUser?.phone ?? "",
         password: "",
-        user_status: patient.user?.user_status ?? "active",
-        wallet_balance: patient.user?.wallet_balance ?? "0.00",
       },
-      emergency_contact_name: patient.emergency_contact_name ?? "",
-      emergency_contact_phone: patient.emergency_contact_phone ?? "",
-      allergies: patient.allergies ?? "",
-      chronic_diseases: patient.chronic_diseases ?? "",
-      weight: patient.weight ?? "",
-      height: patient.height ?? "",
-      gender: patient.gender ?? "male",
-      blood_type: patient.blood_type ?? "A+",
-      date_of_birth: patient.date_of_birth ?? "",
+      emergency_contact_name: patientAttributes.emergency_contact_name ?? "",
+      emergency_contact_phone: patientAttributes.emergency_contact_phone ?? "",
+      allergies: patientAttributes.allergies ?? "",
+      chronic_diseases: patientAttributes.chronic_diseases ?? "",
+      weight: patientAttributes.weight ?? "",
+      height: patientAttributes.height ?? "",
+      gender: patientAttributes.gender ?? "male",
+      blood_type: patientAttributes.blood_type ?? "A+",
+      date_of_birth: patientAttributes.date_of_birth ?? "",
     });
     setIsFormOpen(true);
   };
@@ -74,6 +86,27 @@ export default function AdminPatientsPage() {
     setIsFormOpen(false);
     setSelectedPatient(null);
     setForm(emptyForm);
+  };
+
+  const closeGiftModal = () => {
+    setGiftTargetPatient(null);
+  };
+
+  const openGiftModal = (patient) => {
+    setGiftTargetPatient(patient);
+  };
+
+  const handleGiftPackage = async (selectedPackage) => {
+    if (!giftTargetPatient) {
+      return;
+    }
+
+    await buyPatientPackageMutation.mutateAsync({
+      patientId: giftTargetPatient.id,
+      packageId: selectedPackage.id,
+    });
+
+    closeGiftModal();
   };
 
   const handleSubmit = (event) => {
@@ -103,7 +136,7 @@ export default function AdminPatientsPage() {
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[1.75rem] border border-medics-light/60 bg-medics-bg p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Patient register form</p>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Patient management</p>
                 <h2 className="mt-1 text-xl font-black text-medics-dark">{selectedPatient ? "Edit patient" : "Create patient"}</h2>
               </div>
               <button type="button" onClick={closeForm} className="rounded-2xl border border-medics-light/60 px-3 py-2 text-sm font-bold text-medics-dark">Close</button>
@@ -112,11 +145,9 @@ export default function AdminPatientsPage() {
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <Field label="First name"><input value={form.user.first_name} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, first_name: event.target.value } }))} className="input" /></Field>
               <Field label="Last name"><input value={form.user.last_name} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, last_name: event.target.value } }))} className="input" /></Field>
-              <Field label="Email"><input value={form.user.email} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, email: event.target.value } }))} className="input" /></Field>
+              <Field label="Email"><input type="email" value={form.user.email} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, email: event.target.value } }))} className="input" /></Field>
               <Field label="Phone"><input value={form.user.phone} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, phone: event.target.value } }))} className="input" /></Field>
-              <Field label="Password"><input value={form.user.password} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, password: event.target.value } }))} className="input" /></Field>
-              <Field label="User status"><select value={form.user.user_status} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, user_status: event.target.value } }))} className="input"><option value="active">active</option><option value="pending">pending</option><option value="suspended">suspended</option></select></Field>
-              <Field label="Wallet balance"><input value={form.user.wallet_balance} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, wallet_balance: event.target.value } }))} className="input" /></Field>
+              <Field label="Password"><input value={form.user.password} onChange={(event) => setForm((current) => ({ ...current, user: { ...current.user, password: event.target.value } }))} placeholder={selectedPatient ? "Leave empty to keep current password" : "Required for login"} className="input" /></Field>
               <Field label="Emergency contact name"><input value={form.emergency_contact_name} onChange={(event) => setForm((current) => ({ ...current, emergency_contact_name: event.target.value }))} className="input" /></Field>
               <Field label="Emergency contact phone"><input value={form.emergency_contact_phone} onChange={(event) => setForm((current) => ({ ...current, emergency_contact_phone: event.target.value }))} className="input" /></Field>
               <Field label="Allergies"><input value={form.allergies} onChange={(event) => setForm((current) => ({ ...current, allergies: event.target.value }))} className="input" /></Field>
@@ -133,35 +164,66 @@ export default function AdminPatientsPage() {
         </div>
       )}
 
-    <div className="grid gap-4">
-      <section className="space-y-4">
-        <div className="rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Patient accounts</p>
-              <h2 className="mt-1 text-xl font-black text-medics-dark">Create, edit, and delete patients</h2>
+      <div className="grid gap-4">
+        <PackageSelectionModal
+          isOpen={Boolean(giftTargetPatient)}
+          packages={packages}
+          patientName={giftTargetPatient ? `${getPatientUser(giftTargetPatient)?.first_name ?? ""} ${getPatientUser(giftTargetPatient)?.last_name ?? ""}`.trim() : "this patient"}
+          actionLabel="gift"
+          title="Gift package"
+          description="Select a package to add its credits to the patient wallet."
+          confirmQuestion={giftTargetPatient ? `Are you sure you want to gift a package for ${getPatientUser(giftTargetPatient)?.first_name ?? "this"} ${getPatientUser(giftTargetPatient)?.last_name ?? "patient"}?` : undefined}
+          onClose={closeGiftModal}
+          onConfirm={handleGiftPackage}
+        />
+
+        <section className="space-y-4">
+          <div className="rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Patient accounts</p>
+                <h2 className="mt-1 text-xl font-black text-medics-dark">Create, edit, and delete patients</h2>
+              </div>
+              <button onClick={startCreate} className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20"><Plus size={16} />New patient</button>
             </div>
-            <button onClick={startCreate} className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20"><Plus size={16} />New patient</button>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <div className="flex min-w-72 items-center gap-2">
+                <div className="flex min-w-72 flex-1 items-center rounded-2xl border border-medics-light/60 bg-medics-bg/35"><Search size={16} className="ml-4 text-medics-accent" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search patients by name or email..." className="w-full bg-transparent px-3 py-3 text-sm outline-none text-medics-dark" /></div>
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input w-40">
+                  <option value="">Any status</option>
+                  <option value="approved">Approved</option>
+                  <option value="pending">Pending</option>
+                  <option value="suspended">Suspended</option>
+                </select>
+              </div>
+              <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3 text-sm font-semibold text-medics-dark">Total: {meta.total}</div>
+            </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <div className="flex min-w-72 flex-1 items-center rounded-2xl border border-medics-light/60 bg-medics-bg/35"><Search size={16} className="ml-4 text-medics-accent" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search patients..." className="w-full bg-transparent px-3 py-3 text-sm outline-none text-medics-dark" /></div>
-            <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3 text-sm font-semibold text-medics-dark">Total: {meta.total}</div>
+          <div className="overflow-hidden rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
+            <table className="min-w-full divide-y divide-medics-light/50">
+              <thead className="bg-medics-bg/55"><tr className="text-left text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary"><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Account</th><th className="px-4 py-3">Appointments</th><th className="px-4 py-3">Emergency contact</th><th className="px-4 py-3">Actions</th></tr></thead>
+              <tbody className="divide-y divide-medics-light/40 bg-medics-bg/20">
+                {isLoading ? (
+                  <tr><td colSpan="5" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">Loading patients...</td></tr>
+                ) : patients.length ? patients.map((patient) => (
+                  <tr key={patient.id} onClick={() => navigate(`/admin/patients/${patient.id}`)} className="cursor-pointer text-sm text-medics-dark transition-colors hover:bg-medics-primary/8">
+                    <td className="px-4 py-4"><p className="font-bold">{getPatientUser(patient)?.first_name} {getPatientUser(patient)?.last_name}</p><p className="text-xs text-medics-accent">{getPatientUser(patient)?.email}</p></td>
+                    <td className="px-4 py-4"><p className="font-semibold">{getPatientAttributes(patient)?.status ?? getPatientUser(patient)?.user_status ?? "-"}</p><p className="text-xs text-medics-accent">Wallet: ${getPatientAttributes(patient)?.wallet_balance ?? getPatientUser(patient)?.wallet_balance ?? "0.00"}</p></td>
+                    <td className="px-4 py-4">{getPatientAttributes(patient)?.appointments_count ?? 0}</td>
+                    <td className="px-4 py-4"><p className="font-semibold">{getPatientAttributes(patient)?.emergency_contact_name || "-"}</p><p className="text-xs text-medics-accent">{getPatientAttributes(patient)?.emergency_contact_phone || "-"}</p></td>
+                    <td className="px-4 py-4"><div className="flex gap-2"><button onClick={(event) => { event.stopPropagation(); openGiftModal(patient); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-secondary/40 bg-medics-secondary/10 px-3 py-2 text-xs font-bold text-medics-dark"><Gift size={14} />Gift</button><button onClick={(event) => { event.stopPropagation(); startEdit(patient); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><PencilLine size={14} />Edit</button><button onClick={(event) => { event.stopPropagation(); navigate(`/admin/invoices?patient_id=${patient.id}`); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark">Invoices</button><button onClick={(event) => { event.stopPropagation(); deletePatientMutation.mutate(patient.id); }} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-200"><Trash2 size={14} />Delete</button></div></td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan="5" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">No patients found.</td></tr>
+                )}
+              </tbody>
+            </table>
+            <div className="mt-4 flex items-center justify-between"><button disabled={meta.page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-xl border border-medics-light/60 px-3 py-2 text-sm font-semibold text-medics-dark disabled:opacity-40">Previous</button><button disabled={meta.page >= meta.totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-xl border border-medics-light/60 px-3 py-2 text-sm font-semibold text-medics-dark disabled:opacity-40">Next</button></div>
           </div>
-        </div>
-
-        <div className="overflow-hidden rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
-          <table className="min-w-full divide-y divide-medics-light/50">
-            <thead className="bg-medics-bg/55"><tr className="text-left text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary"><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Blood</th><th className="px-4 py-3">Emergency contact</th><th className="px-4 py-3">Actions</th></tr></thead>
-            <tbody className="divide-y divide-medics-light/40 bg-medics-bg/20">
-              {isLoading ? (<tr><td colSpan="4" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">Loading patients...</td></tr>) : patients.length ? patients.map((patient) => (<tr key={patient.id} className="text-sm text-medics-dark"><td className="px-4 py-4"><p className="font-bold">{patient.user?.first_name} {patient.user?.last_name}</p><p className="text-xs text-medics-accent">{patient.user?.email}</p></td><td className="px-4 py-4">{patient.blood_type}</td><td className="px-4 py-4"><p className="font-semibold">{patient.emergency_contact_name}</p><p className="text-xs text-medics-accent">{patient.emergency_contact_phone}</p></td><td className="px-4 py-4"><div className="flex gap-2"><button onClick={() => startEdit(patient)} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><PencilLine size={14} />Edit</button><button onClick={() => deletePatientMutation.mutate(patient.id)} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-200"><Trash2 size={14} />Delete</button></div></td></tr>)) : (<tr><td colSpan="4" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">No patients found.</td></tr>)}
-            </tbody>
-          </table>
-          <div className="mt-4 flex items-center justify-between"><button disabled={meta.page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-xl border border-medics-light/60 px-3 py-2 text-sm font-semibold text-medics-dark disabled:opacity-40">Previous</button><button disabled={meta.page >= meta.totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-xl border border-medics-light/60 px-3 py-2 text-sm font-semibold text-medics-dark disabled:opacity-40">Next</button></div>
-        </div>
-      </section>
-
-    </div>
+        </section>
+      </div>
     </>
   );
 }

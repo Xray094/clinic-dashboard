@@ -5,7 +5,7 @@ import { useAuthStore } from "../store/useAuthStore";
 export const useLogin = () => {
   const setAuth = useAuthStore((state) => state.setAuth);
   return useMutation({
-    mutationFn: login,
+    mutationFn: (payload) => login(payload, { role: "doctor" }),
     onSuccess: (response) => {
       setAuth(response.data.user, response.data.token);
     },

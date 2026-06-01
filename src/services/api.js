@@ -5,6 +5,30 @@ const api = axios.create({
   baseURL: "http://127.0.0.1:8000/api/v1",
 });
 
+export const downloadApiFile = async (path, fallbackFilename = "download.pdf") => {
+  const response = await api.get(path, {
+    responseType: "blob",
+  });
+
+  const contentDisposition = response.headers?.["content-disposition"] || response.headers?.["Content-Disposition"] || "";
+  const filenameMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+  const filename = decodeURIComponent(filenameMatch?.[1] || filenameMatch?.[2] || fallbackFilename);
+
+  const blob = new Blob([response.data], { type: response.headers?.["content-type"] || "application/pdf" });
+  const blobUrl = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  anchor.href = blobUrl;
+  anchor.download = filename;
+  anchor.rel = "noopener noreferrer";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.URL.revokeObjectURL(blobUrl);
+
+  return filename;
+};
+
 // --- REQUEST INTERCEPTOR (The Bearer Token & Logger) ---
 api.interceptors.request.use(
   (config) => {
