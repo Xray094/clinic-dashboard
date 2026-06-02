@@ -4,6 +4,7 @@ import { ArrowLeft, HeartPulse, LoaderCircle, Ruler, UserRound } from "lucide-re
 import PatientProfileCard from "../components/PatientProfileCard";
 import { usePatientByIdQuery } from "../repos/patientRepo";
 import { formatDateOnly, getPatientIdentity } from "../utils/patientUtils";
+import PatientMediaGalleries from "../components/PatientMediaGalleries";
 
 export default function DoctorPatientProfilePage() {
   const navigate = useNavigate();
@@ -43,48 +44,51 @@ export default function DoctorPatientProfilePage() {
             {error?.response?.data?.message || "Could not load patient details."}
           </section>
         ) : (
-          <PatientProfileCard
-            name={name}
-            patientId={patient?.id || "N/A"}
-            topPills={[
-              { label: "Gender", value: attrs?.gender },
-              { label: "Blood Type", value: attrs?.blood_type },
-            ]}
-            sections={[
-              {
-                icon: UserRound,
-                title: "Account & Contact",
-                items: [
-                  { label: "Date of Birth", value: formatDateOnly(attrs?.date_of_birth) },
-                  { label: "Email", value: user?.email },
-                  { label: "Phone", value: user?.phone },
-                  { label: "Status", value: user?.user_status },
-                  { label: "Emergency Contact", value: attrs?.emergency_contact_name },
-                  { label: "Emergency Phone", value: attrs?.emergency_contact_phone },
+          <>
+            <PatientProfileCard
+              name={name}
+              patientId={patient?.id || "N/A"}
+              topPills={[
+                { label: "Gender", value: attrs?.gender },
+                { label: "Blood Type", value: attrs?.blood_type },
+              ]}
+              sections={[
+                {
+                  icon: UserRound,
+                  title: "Account & Contact",
+                  items: [
+                    { label: "Date of Birth", value: formatDateOnly(attrs?.date_of_birth) },
+                    { label: "Email", value: user?.email },
+                    { label: "Phone", value: user?.phone },
+                    { label: "Status", value: user?.user_status },
+                    { label: "Emergency Contact", value: attrs?.emergency_contact_name },
+                    { label: "Emergency Phone", value: attrs?.emergency_contact_phone },
+                  ],
+                },
+                [
+                  {
+                    icon: HeartPulse,
+                    title: "Medical Details",
+                    items: [
+                      { label: "Allergies", value: medical?.allergies },
+                      { label: "Chronic Diseases", value: medical?.chronic_diseases },
+                      { label: "Smoker", value: habits?.is_smoker ? "Yes" : "No" },
+                      { label: "Drinks Alcohol", value: habits?.drinks_alcohol ? "Yes" : "No" },
+                    ],
+                  },
+                  {
+                    icon: Ruler,
+                    title: "Physical Stats",
+                    items: [
+                      { label: "Weight (kg)", value: physical?.weight },
+                      { label: "Height (cm)", value: physical?.height },
+                    ],
+                  },
                 ],
-              },
-              [
-                {
-                  icon: HeartPulse,
-                  title: "Medical Details",
-                  items: [
-                    { label: "Allergies", value: medical?.allergies },
-                    { label: "Chronic Diseases", value: medical?.chronic_diseases },
-                    { label: "Smoker", value: habits?.is_smoker ? "Yes" : "No" },
-                    { label: "Drinks Alcohol", value: habits?.drinks_alcohol ? "Yes" : "No" },
-                  ],
-                },
-                {
-                  icon: Ruler,
-                  title: "Physical Stats",
-                  items: [
-                    { label: "Weight (kg)", value: physical?.weight },
-                    { label: "Height (cm)", value: physical?.height },
-                  ],
-                },
-              ],
-            ]}
-          />
+              ]}
+            />
+            {/* <PatientMediaGalleries attributes={attrs} /> */}
+          </>
         )}
       </div>
     </main>

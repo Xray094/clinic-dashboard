@@ -47,6 +47,8 @@ export default function ProfilePage() {
   const fullName = `${account?.first_name ?? "Doctor"} ${account?.last_name ?? ""}`.trim();
   const returnToSummary = Boolean(location.state?.fromSummary || location.state?.openSummary);
 
+  const imageUrl = details?.photo_url?? null;
+
   return (
     <main className="min-h-screen w-full bg-linear-to-br from-medics-bg  p-4 sm:p-6">
       <div className="mx-auto max-w-6xl space-y-4">
@@ -87,9 +89,19 @@ export default function ProfilePage() {
           <section className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
             <article className="rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-6 shadow-xl backdrop-blur-sm">
               <div className="flex items-start gap-4">
-                <div className="grid h-16 w-16 place-items-center rounded-2xl bg-medics-primary/20 text-medics-dark">
-                  <UserCircle2 size={32} />
+                {/* Profile Image Container */}
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-medics-light/80 bg-medics-primary/20 text-medics-dark flex items-center justify-center shadow-inner">
+                  {imageUrl ? (
+                    <img
+                      src={imageUrl}
+                      alt={fullName}
+                      className="h-full w-full object-cover object-center"
+                    />
+                  ) : (
+                    <UserCircle2 size={40} className="text-medics-dark/70" />
+                  )}
                 </div>
+                
                 <div>
                   <h1 className="text-2xl font-black text-medics-dark">{fullName}</h1>
                   <p className="mt-1 text-sm font-semibold text-medics-secondary">{details?.specialization ?? "No specialization"}</p>

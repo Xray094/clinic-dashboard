@@ -49,3 +49,22 @@ export const storeConsultation = async (appointmentId, payload) => {
 	const response = await api.post(`/appointments/${appointmentId}/consultations`, payload);
 	return response.data;
 };
+
+
+export const uploadPatientMedicalTest = async (patientId, file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await api.post(`/doctors/patients/${patientId}/upload-medical-test`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+};
+
+export const uploadPatientXRay = async (patientId, file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await api.post(`/doctors/patients/${patientId}/upload-xray`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+};

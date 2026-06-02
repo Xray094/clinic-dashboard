@@ -36,10 +36,13 @@ import SecretaryPatientAppointmentsPage from "./pages/secretary pages/SecretaryP
 import SecretaryPatientInvoicesPage from "./pages/secretary pages/SecretaryPatientInvoicesPage";
 import SecretaryPatientLoginPage from "./pages/secretary pages/SecretaryPatientLoginPage";
 import PatientDeskPage from "./pages/secretary pages/PatientDeskPage";
+import DoctorPatientListPage from "./pages/DoctorMahbriPage";
 
 function App() {
   const { isAuthenticated } = useAuthStore();
   const user = useAuthStore((state) => state.user);
+
+  // Extract Role
   const currentRole =
     user?.role ??
     user?.attributes?.role ??
@@ -47,13 +50,34 @@ function App() {
     user?.attributes?.roles?.[0] ??
     user?.attributes?.type;
 
+  let landingPath = "/doctors/dashboard";
+  // Extract Specialty/Specification Type
+  if (currentRole === "doctor") {
+    const currentSpecialty =
+      user?.relationships.doctor.attributes.specialization?.toLowerCase();
+    if (currentSpecialty === "pathologist") {
+      landingPath = "/doctors/medical-tests";
+    } else if (currentSpecialty === "radiologist") {
+      landingPath = "/doctors/x-rays";
+    }
+  }
+  // Determine landing page destination dynamically
+
+  if (currentRole === "admin") {
+    landingPath = "/admin/dashboard";
+  } else if (currentRole === "secretary") {
+    landingPath = "/secretary/dashboard";
+  } else if (currentRole === "patient") {
+    landingPath = "/patient-desk";
+  }
+
   return (
     <Routes>
       <Route
         path="/"
         element={
           isAuthenticated ? (
-            <Navigate to={currentRole === "admin" ? "/admin/dashboard" : currentRole === "secretary" ? "/secretary/dashboard" : currentRole === "patient" ? "/patient-desk" : "/doctors/dashboard"} replace />
+            <Navigate to={landingPath} replace />
           ) : (
             <LoginPage />
           )
@@ -81,18 +105,39 @@ function App() {
         <Route path="dashboard" element={<AdminDashboardPage />} />
         <Route path="doctors" element={<AdminDoctorsPage />} />
         <Route path="doctors/:doctorId/profile" element={<ProfilePage />} />
-        <Route path="doctors/:doctorId/dashboard" element={<AdminDoctorDashboardPage />} />
-        <Route path="doctors/:doctorId/reviews" element={<AdminDoctorReviewsPage />} />
-        <Route path="doctors/:doctorId/schedule" element={<AdminDoctorScheduleEditorPage />} />
+        <Route
+          path="doctors/:doctorId/dashboard"
+          element={<AdminDoctorDashboardPage />}
+        />
+        <Route
+          path="doctors/:doctorId/reviews"
+          element={<AdminDoctorReviewsPage />}
+        />
+        <Route
+          path="doctors/:doctorId/schedule"
+          element={<AdminDoctorScheduleEditorPage />}
+        />
         <Route path="patients" element={<AdminPatientsPage />} />
-        <Route path="patients/:patientId" element={<AdminPatientProfilePage />} />
+        <Route
+          path="patients/:patientId"
+          element={<AdminPatientProfilePage />}
+        />
         <Route path="invoices" element={<AdminInvoicesPage />} />
         <Route path="secretaries" element={<AdminSecretariesPage />} />
-        <Route path="secretaries/:secretaryId" element={<AdminSecretaryProfilePage />} />
+        <Route
+          path="secretaries/:secretaryId"
+          element={<AdminSecretaryProfilePage />}
+        />
         <Route path="appointments" element={<AdminAppointmentsPage />} />
-        <Route path="appointments/:appointmentId" element={<AdminAppointmentDetailsPage />} />
+        <Route
+          path="appointments/:appointmentId"
+          element={<AdminAppointmentDetailsPage />}
+        />
         <Route path="schedules" element={<AdminSchedulesPage />} />
-        <Route path="schedules/:doctorId" element={<AdminDoctorSchedulePage />} />
+        <Route
+          path="schedules/:doctorId"
+          element={<AdminDoctorSchedulePage />}
+        />
         <Route path="vacations" element={<AdminVacationsPage />} />
         <Route path="packages" element={<AdminPackagesPage />} />
       </Route>
@@ -107,9 +152,18 @@ function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<SecretaryDashboardPage />} />
         <Route path="patients" element={<SecretaryPatientsPage />} />
-        <Route path="patients/:patientId" element={<SecretaryPatientProfilePage />} />
-        <Route path="patients/:patientId/appointments" element={<SecretaryPatientAppointmentsPage />} />
-        <Route path="patients/:patientId/invoices" element={<SecretaryPatientInvoicesPage />} />
+        <Route
+          path="patients/:patientId"
+          element={<SecretaryPatientProfilePage />}
+        />
+        <Route
+          path="patients/:patientId/appointments"
+          element={<SecretaryPatientAppointmentsPage />}
+        />
+        <Route
+          path="patients/:patientId/invoices"
+          element={<SecretaryPatientInvoicesPage />}
+        />
       </Route>
       <Route
         path="/patient-desk"
@@ -132,6 +186,22 @@ function App() {
         element={
           <ProtectedRoute>
             <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/doctors/medical-tests"
+        element={
+          <ProtectedRoute>
+            <DoctorPatientListPage spec="medical-test" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/doctors/x-rays"
+        element={
+          <ProtectedRoute>
+            <DoctorPatientListPage spec="x-ray" />
           </ProtectedRoute>
         }
       />
@@ -167,7 +237,10 @@ function App() {
           </ProtectedRoute>
         }
       />
-      <Route path="/home" element={<Navigate to="/doctors/dashboard" replace />} />
+      <Route
+        path="/home"
+        element={<Navigate to="/doctors/dashboard" replace />}
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

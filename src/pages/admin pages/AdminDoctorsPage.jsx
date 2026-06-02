@@ -19,6 +19,7 @@ const emptyForm = {
   session_price: "25.00",
   license_number: "",
   gender: "male",
+  photo: null,
 };
 
 const specializationOptions = [
@@ -64,6 +65,7 @@ export default function AdminDoctorsPage() {
   const { data, isLoading } = useDoctorsQuery(params);
   const saveDoctorMutation = useSaveDoctorMutation();
   const deleteDoctorMutation = useDeleteDoctorMutation();
+  
   const doctors = useMemo(() => {
     const nextDoctors = data?.data ?? [];
 
@@ -78,6 +80,7 @@ export default function AdminDoctorsPage() {
       return sessionPriceSort === "asc" ? leftPrice - rightPrice : rightPrice - leftPrice;
     });
   }, [data?.data, sessionPriceSort]);
+  
   const meta = data?.meta ?? { page: 1, totalPages: 1, total: 0 };
 
   const clearFilters = () => {
@@ -105,7 +108,10 @@ export default function AdminDoctorsPage() {
 
   const startCreate = () => {
     setSelectedDoctor(null);
-    setForm(emptyForm);
+    setForm({
+      ...emptyForm,
+      photo: null,
+    });
     setIsFormOpen(true);
   };
 
@@ -131,6 +137,7 @@ export default function AdminDoctorsPage() {
       session_price: doctorAttributes.session_price ?? "25.00",
       license_number: doctorAttributes.license_number ?? "",
       gender: doctorAttributes.gender ?? "male",
+      photo: null, // Reset photo state on edit start
     });
     setIsFormOpen(true);
   };
@@ -155,6 +162,7 @@ export default function AdminDoctorsPage() {
         session_price: form.session_price,
         license_number: form.license_number,
         gender: form.gender,
+        photo: form.photo, // Connected photo state to the payload object
       },
       {
         onSuccess: () => {
@@ -192,6 +200,15 @@ export default function AdminDoctorsPage() {
               <FieldGroup label="License number"><input value={form.license_number} onChange={(event) => setForm((current) => ({ ...current, license_number: event.target.value }))} className="input" /></FieldGroup>
               <FieldGroup label="Gender"><select value={form.gender} onChange={(event) => setForm((current) => ({ ...current, gender: event.target.value }))} className="input"><option value="male">male</option><option value="female">female</option></select></FieldGroup>
               <FieldGroup label="Bio"><textarea rows="4" value={form.bio} onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))} className="input" /></FieldGroup>
+              <FieldGroup label="Doctor photo">
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="input"
+                  onChange={(event) => setForm((current) => ({ ...current, photo: event.target.files?.[0] ?? null }))}
+                />
+                <p className="mt-1 text-xs font-semibold text-medics-accent">{selectedDoctor ? "Upload to replace current photo" : "Required for create"}</p>
+              </FieldGroup>
 
               <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20">
                 <Plus size={16} />
@@ -359,7 +376,7 @@ export default function AdminDoctorsPage() {
                     </td>
                     <td className="px-4 py-4">
                       <div className="flex flex-wrap gap-2">
-                        <button onClick={(event) => { event.stopPropagation(); navigate(`/admin/schedules/${doctor.id}`); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><CalendarDays size={14} />Scheduale</button>
+                        <button onClick={(event) => { event.stopPropagation(); navigate(`/admin/schedules/${doctor.id}`); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><CalendarDays size={14} />Schedule</button>
                         <button onClick={(event) => { event.stopPropagation(); navigate(`/admin/doctors/${doctor.id}/reviews`); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><MessageSquare size={14} />Reviews</button>
                         <button onClick={(event) => { event.stopPropagation(); startEdit(doctor); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><PencilLine size={14} />Edit</button>
                         <button onClick={(event) => { event.stopPropagation(); deleteDoctorMutation.mutate(doctor.id); }} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-200"><Trash2 size={14} />Delete</button>
@@ -368,7 +385,7 @@ export default function AdminDoctorsPage() {
                   </tr>
                 )) : (
                   <tr>
-                    <td colSpan="4" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">No doctors found.</td>
+                    <td colSpan="5" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">No doctors found.</td>
                   </tr>
                 )}
               </tbody>

@@ -906,6 +906,7 @@ function BookingTab({
                 const doctorAttributes = getAttributes(doctor);
                 const isSelected = String(doctor.id) === String(selectedDoctorId);
                 const isOnLeave = Boolean(doctorAttributes?.on_leave);
+                const imageUrl = doctorAttributes?.photo_url ?? null;
 
                 return (
                   <div
@@ -918,9 +919,32 @@ function BookingTab({
                     tabIndex={isOnLeave ? -1 : 0}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-lg font-black text-medics-dark">{doctorUser?.first_name} {doctorUser?.last_name} {isOnLeave ? <span className="ml-2 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-bold text-yellow-800">On leave</span> : null}</p>
-                        <p className="mt-1 text-sm font-semibold text-medics-accent">{doctorAttributes.specialization}</p>
+                      <div className="flex items-center gap-3">
+                        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-medics-light/80 bg-medics-primary/12 flex items-center justify-center shadow-inner">
+                          {imageUrl ? (
+                            <img
+                              src={imageUrl}
+                              alt={`${doctorUser?.first_name} ${doctorUser?.last_name}`}
+                              className="h-full w-full object-cover object-center"
+                            />
+                          ) : (
+                            <UserCircle2 size={28} className="text-medics-dark/60" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-lg font-black text-medics-dark">
+                            {doctorUser?.first_name} {doctorUser?.last_name}
+                          </p>
+                          {/* Fixed layout section: Moved 'On leave' badge under the name block on a clean single line */}
+                          {isOnLeave ? (
+                            <div className="mt-0.5">
+                              <span className="inline-flex whitespace-nowrap rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-500">
+                                On leave
+                              </span>
+                            </div>
+                          ) : null}
+                          <p className="mt-0.5 text-sm font-semibold text-medics-accent">{doctorAttributes.specialization}</p>
+                        </div>
                       </div>
                       <span className="rounded-full bg-medics-secondary/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-medics-secondary">${formatMoney(doctorAttributes.session_price)}</span>
                     </div>
@@ -945,10 +969,23 @@ function BookingTab({
       ) : (
         <article className="mt-5 rounded-[1.75rem] border border-medics-light/60 bg-medics-bg/25 p-5">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-medics-light/40 pb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Booking details</p>
-              <h3 className="mt-1 text-2xl font-black text-medics-dark">{selectedDoctorUser?.first_name} {selectedDoctorUser?.last_name}</h3>
-              <p className="mt-1 text-sm font-medium text-medics-accent">{selectedDoctorAttributes.specialization} · Session ${formatMoney(selectedDoctorAttributes.session_price)}</p>
+            <div className="flex items-center gap-4">
+              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-medics-light/80 bg-medics-primary/12 flex items-center justify-center shadow-inner">
+                {selectedDoctorAttributes?.photo_url ? (
+                  <img
+                    src={selectedDoctorAttributes.photo_url}
+                    alt={`${selectedDoctorUser?.first_name} ${selectedDoctorUser?.last_name}`}
+                    className="h-full w-full object-cover object-center"
+                  />
+                ) : (
+                  <UserCircle2 size={32} className="text-medics-dark/60" />
+                )}
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Booking details</p>
+                <h3 className="mt-1 text-2xl font-black text-medics-dark">{selectedDoctorUser?.first_name} {selectedDoctorUser?.last_name}</h3>
+                <p className="mt-1 text-sm font-medium text-medics-accent">{selectedDoctorAttributes.specialization} · Session ${formatMoney(selectedDoctorAttributes.session_price)}</p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -1007,12 +1044,12 @@ function BookingTab({
 
                     return (
                       <button
-                          key={dayDate}
-                          type="button"
-                          onClick={() => setSelectedDayDate(dayDate)}
-                          disabled={Boolean(selectedDoctorAttributes?.on_leave)}
-                          className={`rounded-2xl border p-3 text-left transition-all ${isSelected ? "border-medics-primary/50 bg-medics-primary/12 shadow-lg shadow-medics-primary/10" : "border-medics-light/60 bg-medics-bg/30 hover:border-medics-secondary"} ${selectedDoctorAttributes?.on_leave ? "cursor-not-allowed opacity-60" : ""}`}
-                        >
+                        key={dayDate}
+                        type="button"
+                        onClick={() => setSelectedDayDate(dayDate)}
+                        disabled={Boolean(selectedDoctorAttributes?.on_leave)}
+                        className={`rounded-2xl border p-3 text-left transition-all ${isSelected ? "border-medics-primary/50 bg-medics-primary/12 shadow-lg shadow-medics-primary/10" : "border-medics-light/60 bg-medics-bg/30 hover:border-medics-secondary"} ${selectedDoctorAttributes?.on_leave ? "cursor-not-allowed opacity-60" : ""}`}
+                      >
                         <p className="text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">{day.day_name}</p>
                         <p className="mt-1 text-2xl font-black text-medics-dark">{day.day_number}</p>
                         <p className="text-xs font-semibold text-medics-accent">{day.month_name}</p>
@@ -1610,10 +1647,10 @@ function StatusBadge({ status }) {
   const normalizedStatus = String(status ?? "unknown").toLowerCase();
   const statusClass =
     normalizedStatus === "pending"
-        ? "border-amber-400/30 bg-amber-500/10 text-amber-700"
-        : normalizedStatus === "cancelled"
-          ? "border-red-400/30 bg-red-500/10 text-red-700"
-          : "border-medics-light/60 bg-medics-bg/35 text-medics-accent";
+      ? "border-amber-400/30 bg-amber-500/10 text-amber-700"
+      : normalizedStatus === "cancelled"
+        ? "border-red-400/30 bg-red-500/10 text-red-700"
+        : "border-medics-light/60 bg-medics-bg/35 text-medics-accent";
 
   return (
     <span className={`rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] ${statusClass}`}>

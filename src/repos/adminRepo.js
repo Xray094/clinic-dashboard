@@ -1,10 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../services/api";
 import {
-  deleteSchedule,
-  saveSchedule,
-} from "../services/mockClinicStore";
-import {
   approveVacation,
   createAdminVacation,
   declineVacation,
@@ -224,6 +220,34 @@ const saveDoctorApi = async (payload) => {
     delete body.password;
   }
 
+  const hasPhoto = Boolean(payload.photo);
+
+  if (hasPhoto) {
+    const formData = new FormData();
+
+    Object.entries(body).forEach(([key, value]) => {
+      if (typeof value !== "undefined" && value !== null) {
+        formData.append(key, value);
+      }
+    });
+
+    formData.append("photo", payload.photo);
+
+    const response = payload.id
+      ? await api.put(`/admin/doctors/${payload.id}`, formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        })
+      : await api.post("/admin/doctors", formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        });
+
+    return response.data;
+  }
+
   const response = payload.id
     ? await api.put(`/admin/doctors/${payload.id}`, body)
     : await api.post("/admin/doctors", body);
@@ -434,30 +458,12 @@ export const useDeleteSecretaryMutation = () => {
   });
 };
 
-export const useSaveScheduleMutation = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: saveSchedule,
-    onSuccess: () => invalidateAdminQueries(queryClient, [["admin", "schedules"], ["admin", "overview"]]),
-  });
-};
-
 export const useSaveAdminDoctorScheduleMutation = (doctorId) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (payload) => saveAdminDoctorSchedule(doctorId, payload),
     onSuccess: () => invalidateAdminQueries(queryClient, [["admin", "doctor-schedule", doctorId], ["admin", "schedules"], ["admin", "overview"]]),
-  });
-};
-
-export const useDeleteScheduleMutation = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: deleteSchedule,
-    onSuccess: () => invalidateAdminQueries(queryClient, [["admin", "schedules"], ["admin", "overview"]]),
   });
 };
 
