@@ -81,9 +81,10 @@ export default function PatientProfileCard({
               </div>
             </div>
 
-            {xrays?.length > 0 ? (
+            {xrays?.length > 0 ? ( 
               <div className="grid gap-4 sm:grid-cols-2">
-                {xrays.map((item, index) => (
+                {
+                xrays.map((item, index) => (
                   <div
                     key={index}
                     onClick={() =>
