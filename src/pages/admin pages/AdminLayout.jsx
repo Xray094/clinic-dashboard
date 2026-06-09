@@ -1,13 +1,13 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import { LayoutDashboard, Stethoscope, ClipboardList, CalendarDays, LogOut, Sun, Moon, Shield, UserRound, BedDouble, BadgeDollarSign, UsersRound } from "lucide-react";
+import { LayoutDashboard, Stethoscope, ClipboardList, CalendarDays, LogOut, Sun, Moon, Shield, UserRound, BedDouble, BadgeDollarSign, Headset } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
 
 const navItems = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/admin/doctors", label: "Doctors", icon: Stethoscope },
   { to: "/admin/patients", label: "Patients", icon: UserRound },
-  { to: "/admin/secretaries", label: "Secretaries", icon: UsersRound },
+  { to: "/admin/secretaries", label: "Secretaries", icon: Headset },
   { to: "/admin/appointments", label: "Appointments", icon: ClipboardList },
   { to: "/admin/vacations", label: "Vacations", icon: BedDouble },
   { to: "/admin/packages", label: "Packages", icon: BadgeDollarSign },

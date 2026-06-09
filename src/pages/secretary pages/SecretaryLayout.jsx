@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import { BadgeDollarSign, CalendarDays, LayoutDashboard, LogIn, LogOut, Moon, Sun, Users, Shield } from "lucide-react";
+import { BadgeDollarSign, CalendarDays, LayoutDashboard, LogIn, LogOut, Moon, Sun, Users, Headset } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
 
 const navItems = [
@@ -74,7 +74,7 @@ export default function SecretaryLayout() {
         <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-72 shrink-0 flex-col rounded-4xl border border-medics-light/70 bg-medics-bg/72 p-4 shadow-2xl backdrop-blur-sm xl:flex xl:top-6 xl:h-[calc(100vh-3rem)]">
           <div className="flex items-center gap-3 border-b border-medics-light/40 pb-4">
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-linear-to-br from-medics-secondary to-medics-primary text-white shadow-lg shadow-medics-primary/40">
-              <Shield size={22} />
+              <Headset size={22} />
             </div>
           </div>
 

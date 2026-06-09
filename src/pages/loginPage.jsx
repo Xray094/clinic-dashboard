@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useLogin } from "../repos/loginRepo";
 import { useAuthStore } from "../store/useAuthStore";
+import { Stethoscope } from "lucide-react";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -62,14 +63,10 @@ export default function LoginPage() {
         {/* Brand Logo Section */}
         <div className="flex items-center gap-3 relative z-10">
           <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-white/20">
-            <img
-              className="w-7 h-7"
-              src="src/assets/Medics-Logo.png"
-              alt="Medics Logo"
-            />
+            <Stethoscope className="w-6 h-6 text-white" />
           </div>
           <span className="text-white text-2xl font-black tracking-wide">
-            Medics
+            Medics Doctor
           </span>
         </div>
 
@@ -121,11 +118,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
             <div className="flex flex-col items-center text-center mb-8">
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-gradient-to-br from-medics-primary to-medics-secondary shadow-lg shadow-medics-primary/30">
-                <img
-                  className="w-8 h-8"
-                  src="src/assets/Medics-Logo.png"
-                  alt="Form Logo"
-                />
+                <Stethoscope className="w-8 h-8 text-white" />
               </div>
               <h1 className="text-2xl font-black text-medics-dark mb-1">
                 Sign in to Medics
