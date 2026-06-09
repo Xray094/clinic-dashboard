@@ -52,6 +52,8 @@ const specializationOptions = [
   "Gynecologist",
   "Neurologist",
   "Geneticist",
+  "Radiologist",
+  "Pathologist",
 ];
 
 const getDoctorUser = (doctor) =>
