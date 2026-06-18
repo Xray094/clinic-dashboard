@@ -19,10 +19,13 @@ export default function SecretaryPatientProfilePage() {
   const patientIdentity = useMemo(() => getPatientIdentity(patient), [patient]);
   const { name, user } = patientIdentity;
 
+  // Extract variables safely matching the new nested data objects
   const attrs = patient?.attributes || {};
-  const medical = attrs?.medical_details || {};
-  const habits = attrs?.habits || {};
-  const physical = attrs?.physical_stats || {};
+  const personal = attrs.personal_data || {};
+  const emergency = attrs.emergency_contact || {};
+  const health = attrs.health_assessment || {};
+  const lifestyle = attrs.life_style || {};
+  
   const packages = packagesData?.data ?? [];
 
   const handleBuyPackage = async (selectedPackage) => {
@@ -111,22 +114,22 @@ export default function SecretaryPatientProfilePage() {
           <PatientProfileCard
             badge="Secretary patient profile"
             name={name}
-            patientId={patient?.id || "N/A"}
+            patientId={patient?.id || "Not specified"}
             topPills={[
-              { label: "Gender", value: attrs?.gender },
-              { label: "Blood Type", value: attrs?.blood_type },
+              { label: "Gender", value: personal.gender },
+              { label: "Blood Type", value: health.blood_type },
             ]}
             sections={[
               {
                 icon: UserRound,
                 title: "Account & Contact",
                 items: [
-                  { label: "Date of Birth", value: formatDateOnly(attrs?.date_of_birth) },
+                  { label: "Date of Birth", value: formatDateOnly(personal.date_of_birth) },
                   { label: "Email", value: user?.email },
-                  { label: "Phone", value: user?.phone },
-                  { label: "Emergency Contact", value: attrs?.emergency_contact_name },
-                  { label: "Emergency Phone", value: attrs?.emergency_contact_phone },
-                  { label: "Appointments", value: attrs?.appointments_count ?? 0 },
+                  { label: "Phone", value: personal.phone_number || user?.phone },
+                  { label: "Emergency Contact", value: emergency.name },
+                  { label: "Emergency Phone", value: emergency.phone_number },
+                  { label: "Appointments", value: attrs.appointments_count ?? 0 },
                 ],
               },
               [
@@ -134,18 +137,18 @@ export default function SecretaryPatientProfilePage() {
                   icon: HeartPulse,
                   title: "Medical Details",
                   items: [
-                    { label: "Allergies", value: medical?.allergies },
-                    { label: "Chronic Diseases", value: medical?.chronic_diseases },
-                    { label: "Smoker", value: habits?.is_smoker ? "Yes" : "No" },
-                    { label: "Drinks Alcohol", value: habits?.drinks_alcohol ? "Yes" : "No" },
+                    { label: "Allergies", value: health.allergies },
+                    { label: "Chronic Diseases", value: health.chronic_condition },
+                    { label: "Smoking History", value: lifestyle.smoking || "Not specified" },
+                    { label: "Alcohol Consumption", value: lifestyle.alcohol || "Not specified" },
                   ],
                 },
                 {
                   icon: Ruler,
                   title: "Physical Stats",
                   items: [
-                    { label: "Weight (kg)", value: physical?.weight },
-                    { label: "Height (cm)", value: physical?.height },
+                    { label: "Weight (kg)", value: health.weight },
+                    { label: "Height (cm)", value: health.height },
                   ],
                 },
               ],
@@ -153,8 +156,8 @@ export default function SecretaryPatientProfilePage() {
                 icon: Package,
                 title: "Secretary Summary",
                 items: [
-                  { label: "Wallet", value: `$${user?.wallet_balance ?? attrs?.wallet_balance ?? "0.00"}` },
-                  { label: "Status", value: user?.user_status || attrs?.status },
+                  { label: "Wallet", value: `$${user?.wallet_balance ?? attrs.wallet_balance ?? "0.00"}` },
+                  { label: "Status", value: attrs.status || user?.user_status },
                 ],
                 columnClassName: "sm:grid-cols-2",
               },

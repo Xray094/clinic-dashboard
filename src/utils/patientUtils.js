@@ -24,8 +24,11 @@ function getPatientPrimaryUser(patient) {
 
 export function getPatientIdentity(patient) {
   const user = getPatientPrimaryUser(patient);
-  const first = user?.first_name || patient?.attributes?.first_name || "Patient";
-  const last = user?.last_name || patient?.attributes?.last_name || "";
+  const personal = patient?.attributes?.personal_data || {};
+
+  // Check the new personal_data object, fallback to old attribute structure, then fallback to user object
+  const first = personal?.first_name || patient?.attributes?.first_name || user?.first_name || "Patient";
+  const last = personal?.last_name || patient?.attributes?.last_name || user?.last_name || "";
 
   return {
     user,

@@ -1233,7 +1233,13 @@ function PackagePurchaseConfirmModal({ isOpen, selectedPackage, patientName, onC
   );
 }
 
-function ProfileTab({ patientName, patientProfile, patientProfileAttributes, accountAttributes, walletBalance }) {
+export function ProfileTab({ patientName, patientProfile, patientProfileAttributes, accountAttributes, walletBalance }) {
+  // Extract data structures to match the updated nested API payload blocks
+  const personal = patientProfileAttributes?.personal_data || {};
+  const emergency = patientProfileAttributes?.emergency_contact || {};
+  const health = patientProfileAttributes?.health_assessment || {};
+  const lifestyle = patientProfileAttributes?.life_style || {};
+
   return (
     <div className="p-4 sm:p-6">
       <header className="border-b border-medics-light/40 pb-4">
@@ -1246,40 +1252,40 @@ function ProfileTab({ patientName, patientProfile, patientProfileAttributes, acc
         <PatientProfileCard
           badge="Patient profile"
           name={patientName}
-          patientId={patientProfile?.id ?? "N/A"}
+          patientId={patientProfile?.id ?? "Not specified"}
           topPills={[
-            { label: "Gender", value: patientProfileAttributes.gender },
-            { label: "Blood Type", value: patientProfileAttributes.blood_type },
+            { label: "Gender", value: personal.gender },
+            { label: "Blood Type", value: health.blood_type },
           ]}
           sections={[
             {
               icon: UserRound,
               title: "Account & Contact",
               items: [
-                { label: "Date of Birth", value: formatDateOnly(patientProfileAttributes.date_of_birth) },
+                { label: "Date of Birth", value: formatDateOnly(personal.date_of_birth) },
                 { label: "Email", value: accountAttributes.email },
-                { label: "Phone", value: accountAttributes.phone },
-                { label: "Emergency Contact", value: patientProfileAttributes.emergency_contact_name },
-                { label: "Emergency Phone", value: patientProfileAttributes.emergency_contact_phone },
-                { label: "Appointments", value: patientProfileAttributes.appointments_count ?? 0 },
+                { label: "Phone", value: personal.phone_number || accountAttributes.phone },
+                { label: "Emergency Contact", value: emergency.name },
+                { label: "Emergency Phone", value: emergency.phone_number },
+                { label: "Appointments", value: patientProfileAttributes?.appointments_count ?? 0 },
               ],
             },
             {
               icon: HeartPulse,
               title: "Medical Details",
               items: [
-                { label: "Allergies", value: patientProfileAttributes?.medical_details?.allergies },
-                { label: "Chronic Diseases", value: patientProfileAttributes?.medical_details?.chronic_diseases },
-                { label: "Smoker", value: patientProfileAttributes?.habits?.is_smoker ? "Yes" : "No" },
-                { label: "Drinks Alcohol", value: patientProfileAttributes?.habits?.drinks_alcohol ? "Yes" : "No" },
+                { label: "Allergies", value: health.allergies },
+                { label: "Chronic Diseases", value: health.chronic_condition },
+                { label: "Smoking History", value: lifestyle.smoking || "Not specified" },
+                { label: "Alcohol Consumption", value: lifestyle.alcohol || "Not specified" },
               ],
             },
             {
               icon: Ruler,
               title: "Physical Stats",
               items: [
-                { label: "Weight (kg)", value: patientProfileAttributes?.physical_stats?.weight },
-                { label: "Height (cm)", value: patientProfileAttributes?.physical_stats?.height },
+                { label: "Weight (kg)", value: health.weight },
+                { label: "Height (cm)", value: health.height },
               ],
             },
             {
@@ -1287,7 +1293,7 @@ function ProfileTab({ patientName, patientProfile, patientProfileAttributes, acc
               title: "Wallet Summary",
               items: [
                 { label: "Wallet", value: `$${formatMoney(walletBalance)}` },
-                { label: "Status", value: accountAttributes.status || patientProfileAttributes.status },
+                { label: "Status", value: patientProfileAttributes?.status || accountAttributes.status },
               ],
               columnClassName: "sm:grid-cols-2",
             },
