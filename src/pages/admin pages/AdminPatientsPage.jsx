@@ -487,11 +487,11 @@ export default function AdminPatientsPage() {
                       <td className="px-4 py-4">
                         <p className="font-semibold">
                           {getPatientAttributes(patient)
-                            ?.emergency_contact_name || "-"}
+                            ?.emergency_contact.name || "-"}
                         </p>
                         <p className="text-xs text-medics-accent">
                           {getPatientAttributes(patient)
-                            ?.emergency_contact_phone || "-"}
+                            ?.emergency_contact.phone_number || "-"}
                         </p>
                       </td>
                       <td className="px-4 py-4">
