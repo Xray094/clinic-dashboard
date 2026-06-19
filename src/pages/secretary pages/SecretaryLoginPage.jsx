@@ -219,7 +219,7 @@ export default function SecretaryLoginPage() {
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  Open Secretary Panel
+                  Sign In
                   <ArrowRight
                     size={18}
                     className="group-hover:translate-x-1 transition-transform"

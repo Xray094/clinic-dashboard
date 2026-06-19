@@ -25,6 +25,7 @@ import { useChatWorkspace } from "../hooks/useChatWorkspace";
 import DoctorAgendaPanel from "../components/DoctorAgendaPanel";
 import { useMyDoctorAgenda } from "../repos/doctorRepo";
 import DoctorVacationsPanel from "../components/DoctorVacationsPanel";
+import {formatMediaTimestamp} from "../components/PatientProfileCard";
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -427,7 +428,6 @@ export default function HomePage() {
                         Loading summary...
                       </div>
                     ) : summaryPatients.length ? (
-                      console.log(summaryPatients) ||
                       summaryPatients.map((patientEntry) => (
                         <article key={patientEntry.patient.id} className="rounded-3xl border border-medics-light/60 bg-medics-bg/35 p-4">
                           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -453,7 +453,7 @@ export default function HomePage() {
                               </button>
                             </div>
                           </div>
-                          <p className="mt-3 text-xs font-semibold text-medics-accent">Last completed: {patientEntry.last_completed_at || "N/A"}</p>
+                          <p className="mt-3 text-xs font-semibold text-medics-accent">Last completed: {formatMediaTimestamp(patientEntry.last_completed_at) || "N/A"}</p>
                         </article>
                       ))
                     ) : (

@@ -48,10 +48,6 @@ export default function AdminDashboardPage() {
                 <div className="inline-flex rounded-2xl bg-medics-primary/15 p-3 text-medics-accent">
                   <Icon size={20} />
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-medics-primary/12 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary">
-                  <BadgeCheck size={12} />
-                  Live API
-                </span>
               </div>
               <p className="mt-4 text-sm font-bold uppercase tracking-[0.18em] text-medics-secondary">{card.label}</p>
               <p className="mt-1 text-4xl font-black text-medics-dark">{card.value}</p>
@@ -73,7 +69,6 @@ export default function AdminDashboardPage() {
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <InfoChip label="Top patient appointments" value={data.focus.top_patient_appointments} />
             <InfoChip label="Highest doctor rating" value={data.focus.highest_doctor_rating} />
-            <InfoChip label="Total revenue" value={`$${formatMoney(data.revenue)}`} />
           </div>
         </article>
       </section>

@@ -226,7 +226,7 @@ export default function SecretaryPatientLoginPage() {
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  Open Patient Desk
+                  Sign In
                   <ArrowRight
                     size={18}
                     className="group-hover:translate-x-1 transition-transform"

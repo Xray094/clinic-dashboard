@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, LoaderCircle, Search } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDoctorPatientAppointmentsQuery } from "../repos/doctorRepo";
 import { formatDateOnly } from "../utils/patientUtils";
+import { formatMediaTimestamp } from "../components/PatientProfileCard"
 
 export default function DoctorPatientAppointmentsPage() {
   const navigate = useNavigate();

@@ -2,7 +2,7 @@ import { ImageIcon, UserCircle2 } from "lucide-react";
 import { useState } from "react";
 import { usePatientMedicalTestsQuery, usePatientXraysQuery } from "../repos/patientMediaRepo";
 
-function formatMediaTimestamp(isoString) {
+export function formatMediaTimestamp(isoString) {
   if (!isoString) return null;
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return null;
@@ -25,7 +25,6 @@ export default function PatientProfileCard({
   sections = [],
   avatarIcon: AvatarIcon = UserCircle2,
 }) {
-  // Query completely independently via standalone routes
   const { data: xrays = [] } = usePatientXraysQuery(patientId);
   const { data: medicalTests = [] } = usePatientMedicalTestsQuery(patientId);
 
