@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { ArrowLeft, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, LoaderCircle, Plus, Trash2, UserRound, HeartPulse, Ruler } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import PatientProfileCard from "../components/PatientProfileCard";
 import { useAppointmentByIdQuery, useStoreConsultationMutation } from "../repos/doctorRepo";
@@ -56,6 +56,13 @@ export default function DoctorConsultationPage() {
   const patientId = appointment?.relationships?.patient?.id ?? null;
   const { data: patient } = usePatientByIdQuery(patientId);
   const patientIdentity = useMemo(() => getPatientIdentity(patient), [patient]);
+  const { name, user } = patientIdentity;
+  
+  const attrs = patient?.attributes || {};
+  const personal = attrs.personal_data || {};
+  const emergency = attrs.emergency_contact || {};
+  const health = attrs.health_assessment || {};
+  const lifestyle = attrs.life_style || {};
 
   const storeConsultationMutation = useStoreConsultationMutation();
 
@@ -141,7 +148,9 @@ export default function DoctorConsultationPage() {
 
   return (
     <main className="min-h-screen w-full bg-linear-to-br from-medics-bg via-[#122425] to-[#183638] p-4 sm:p-6">
-      <div className="mx-auto max-w-7xl space-y-4">
+      <div className="mx-auto max-w-7xl space-y-5">
+        
+        {/* Header section */}
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-medics-light/60 bg-medics-bg/70 p-4 shadow-xl backdrop-blur-sm">
           <button
             type="button"
@@ -153,172 +162,181 @@ export default function DoctorConsultationPage() {
           </button>
 
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Consultation</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Consultation Workspace</p>
             <h1 className="mt-1 text-xl font-black text-medics-dark">Appointment #{appointment.id}</h1>
           </div>
         </header>
 
-        <div className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 rounded-3xl border border-medics-light/60 bg-medics-bg/70 p-5 shadow-xl backdrop-blur-sm">
-            <section className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 p-4">
-              <h2 className="text-lg font-black text-medics-dark">Consultation details</h2>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <Field label="Anamnesis" error={errors.anamnesis?.message}>
-                  <textarea {...register("anamnesis")} rows="4" className={`${inputClassName} min-h-28`} placeholder="Patient history and complaint details" />
-                </Field>
-                <Field label="Symptoms" hint="One symptom per line" error={errors.symptomsText?.message}>
-                  <textarea {...register("symptomsText")} rows="4" className={`${inputClassName} min-h-28`} placeholder="Fever\nHeadache\nNausea" />
-                </Field>
-                <Field label="Diagnosis" error={errors.diagnosis?.message}>
-                  <textarea {...register("diagnosis")} rows="4" className={`${inputClassName} min-h-28`} placeholder="Diagnosis notes" />
-                </Field>
-                <Field label="Next visit date" error={errors.next_visit_date?.message}>
-                  <input {...register("next_visit_date")} type="date" className={inputClassName} />
-                </Field>
+        {/* Segment 1: Appointment Summary Block (Moved to Top & Made Wide) */}
+        <section className="w-full rounded-3xl border border-medics-light/60 bg-medics-bg/70 p-5 shadow-xl backdrop-blur-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-medics-light/20 pb-3 mb-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Appointment summary</p>
+              <h2 className="mt-0.5 text-xl font-black text-medics-dark">{appointmentAttributes.reason || "No summary specified"}</h2>
+            </div>
+          </div>
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <SummaryRow label="Date" value={formatDateOnly(appointmentAttributes.appointment_date)} />
+            <SummaryRow label="Time" value={`${appointmentAttributes.start_time || "N/A"} - ${appointmentAttributes.end_time || "N/A"}`} />
+            <SummaryRow label="Status" value={appointmentAttributes.status} />
+            <SummaryRow label="Created At" value={appointmentAttributes.created_at} />
+          </div>
+        </section>
+
+        {/* Segment 2: Main Consultation Form Fields & Medicines Section */}
+        <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-5 rounded-3xl border border-medics-light/60 bg-medics-bg/70 p-5 shadow-xl backdrop-blur-sm">
+          <section className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 p-5">
+            <h2 className="text-lg font-black text-medics-dark border-b border-medics-light/20 pb-2 mb-4">Consultation details</h2>
+            <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+              <Field label="Anamnesis" error={errors.anamnesis?.message}>
+                <textarea {...register("anamnesis")} rows="4" className={`${inputClassName} min-h-28`} placeholder="Patient history and complaint details" />
+              </Field>
+              <Field label="Symptoms" hint="One symptom per line" error={errors.symptomsText?.message}>
+                <textarea {...register("symptomsText")} rows="4" className={`${inputClassName} min-h-28`} placeholder="Fever&#10;Headache&#10;Nausea" />
+              </Field>
+              <Field label="Diagnosis" error={errors.diagnosis?.message}>
+                <textarea {...register("diagnosis")} rows="4" className={`${inputClassName} min-h-28`} placeholder="Diagnosis notes" />
+              </Field>
+              <Field label="Next visit date" error={errors.next_visit_date?.message}>
+                <input {...register("next_visit_date")} type="date" className={inputClassName} />
+              </Field>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-medics-light/20 pb-3 mb-4">
+              <div>
+                <h2 className="text-lg font-black text-medics-dark">Medicines</h2>
+                <p className="text-sm font-medium text-medics-accent">Add medicine rows only if treatment is needed.</p>
               </div>
-            </section>
 
-            <section className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-black text-medics-dark">Medicines</h2>
-                  <p className="text-sm font-medium text-medics-accent">Add medicine rows only if treatment is needed.</p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => append(blankMedicine)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary"
-                >
-                  <Plus size={16} />
-                  Add medicine
-                </button>
-              </div>
-
-              <div className="mt-4 space-y-4">
-                {fields.length ? (
-                  fields.map((field, index) => (
-                    <article key={field.id} className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="text-sm font-black uppercase tracking-[0.18em] text-medics-secondary">Medicine {index + 1}</h3>
-                        <button
-                          type="button"
-                          onClick={() => remove(index)}
-                          className="inline-flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-100"
-                        >
-                          <Trash2 size={14} />
-                          Remove
-                        </button>
-                      </div>
-
-                      <div className="mt-4 grid gap-4 md:grid-cols-2">
-                        <Field label="Name">
-                          <input {...register(`medicines.${index}.name`)} className={inputClassName} placeholder="Medicine name" />
-                        </Field>
-                        <Field label="Category">
-                          <input {...register(`medicines.${index}.category`)} className={inputClassName} placeholder="Category" />
-                        </Field>
-                        <Field label="Dosage">
-                          <input {...register(`medicines.${index}.dosage`)} className={inputClassName} placeholder="500 mg" />
-                        </Field>
-                        <Field label="Form and quantity">
-                          <input {...register(`medicines.${index}.form_and_quantity`)} className={inputClassName} placeholder="Tablet x 20" />
-                        </Field>
-                        <Field label="Frequency">
-                          <input {...register(`medicines.${index}.frequency`)} className={inputClassName} placeholder="Twice daily" />
-                        </Field>
-                        <Field label="Duration">
-                          <input {...register(`medicines.${index}.duration`)} className={inputClassName} placeholder="5 days" />
-                        </Field>
-                        <Field label="Special instructions">
-                          <input {...register(`medicines.${index}.special_instructions`)} className={inputClassName} placeholder="Take after meals" />
-                        </Field>
-                        <Field label="Storage instructions">
-                          <input {...register(`medicines.${index}.storage_instructions`)} className={inputClassName} placeholder="Store below 25 C" />
-                        </Field>
-                        <Field label="Side effects">
-                          <input {...register(`medicines.${index}.side_effects`)} className={inputClassName} placeholder="Drowsiness" />
-                        </Field>
-                        <Field label="Allergy warnings">
-                          <input {...register(`medicines.${index}.allergy_warnings`)} className={inputClassName} placeholder="Penicillin allergy" />
-                        </Field>
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <div className="rounded-2xl border border-dashed border-medics-light/60 bg-medics-bg/25 px-4 py-6 text-sm font-semibold text-medics-accent">
-                    No medicines added yet.
-                  </div>
-                )}
-              </div>
-            </section>
-
-            <div className="flex justify-end">
               <button
-                type="submit"
-                disabled={storeConsultationMutation.isPending}
-                className="inline-flex items-center gap-2 rounded-2xl border border-medics-primary/40 bg-medics-primary/15 px-5 py-3 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary disabled:cursor-not-allowed disabled:opacity-60"
+                type="button"
+                onClick={() => append(blankMedicine)}
+                className="inline-flex items-center gap-2 rounded-xl border border-medics-light/60 bg-medics-bg/40 px-4 py-2.5 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary"
               >
-                {storeConsultationMutation.isPending ? <LoaderCircle size={16} className="animate-spin" /> : null}
-                Save consultation
+                <Plus size={16} />
+                Add medicine
               </button>
             </div>
-          </form>
 
-          <aside className="space-y-4">
-            <section className="rounded-3xl border border-medics-light/60 bg-medics-bg/70 p-5 shadow-xl backdrop-blur-sm">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Appointment summary</p>
-              <h2 className="mt-1 text-xl font-black text-medics-dark">{appointmentAttributes.reason}</h2>
+            <div className="space-y-4">
+              {fields.length ? (
+                fields.map((field, index) => (
+                  <article key={field.id} className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 p-5">
+                    <div className="flex items-center justify-between gap-3 border-b border-medics-light/20 pb-2 mb-4">
+                      <h3 className="text-sm font-black uppercase tracking-[0.18em] text-medics-secondary">Medicine {index + 1}</h3>
+                      <button
+                        type="button"
+                        onClick={() => remove(index)}
+                        className="inline-flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-100"
+                      >
+                        <Trash2 size={14} />
+                        Remove
+                      </button>
+                    </div>
 
-              <div className="mt-4 grid gap-3">
-                <SummaryRow label="Date" value={formatDateOnly(appointmentAttributes.appointment_date)} />
-                <SummaryRow label="Time" value={`${appointmentAttributes.start_time || "N/A"} - ${appointmentAttributes.end_time || "N/A"}`} />
-                <SummaryRow label="Status" value={appointmentAttributes.status} />
-                <SummaryRow label="Appointment ID" value={appointment.id} />
-              </div>
-            </section>
+                    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      <Field label="Name">
+                        <input {...register(`medicines.${index}.name`)} className={inputClassName} placeholder="Medicine name" />
+                      </Field>
+                      <Field label="Category">
+                        <input {...register(`medicines.${index}.category`)} className={inputClassName} placeholder="Category" />
+                      </Field>
+                      <Field label="Dosage">
+                        <input {...register(`medicines.${index}.dosage`)} className={inputClassName} placeholder="500 mg" />
+                      </Field>
+                      <Field label="Form and quantity">
+                        <input {...register(`medicines.${index}.form_and_quantity`)} className={inputClassName} placeholder="Tablet x 20" />
+                      </Field>
+                      <Field label="Frequency">
+                        <input {...register(`medicines.${index}.frequency`)} className={inputClassName} placeholder="Twice daily" />
+                      </Field>
+                      <Field label="Duration">
+                        <input {...register(`medicines.${index}.duration`)} className={inputClassName} placeholder="5 days" />
+                      </Field>
+                      <Field label="Special instructions">
+                        <input {...register(`medicines.${index}.special_instructions`)} className={inputClassName} placeholder="Take after meals" />
+                      </Field>
+                      <Field label="Storage instructions">
+                        <input {...register(`medicines.${index}.storage_instructions`)} className={inputClassName} placeholder="Store below 25 C" />
+                      </Field>
+                      <Field label="Side effects">
+                        <input {...register(`medicines.${index}.side_effects`)} className={inputClassName} placeholder="Drowsiness" />
+                      </Field>
+                      <Field label="Allergy warnings">
+                        <input {...register(`medicines.${index}.allergy_warnings`)} className={inputClassName} placeholder="Penicillin allergy" />
+                      </Field>
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <div className="rounded-2xl border border-dashed border-medics-light/60 bg-medics-bg/25 px-4 py-8 text-center text-sm font-semibold text-medics-accent">
+                  No medicines added yet.
+                </div>
+              )}
+            </div>
+          </section>
 
-            {patient ? (
-              <PatientProfileCard
-                name={patientIdentity.name}
-                patientId={patient?.id || "N/A"}
-                topPills={[
-                  { label: "Gender", value: patient?.attributes?.gender },
-                  { label: "Blood Type", value: patient?.attributes?.blood_type },
-                ]}
-                sections={[
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={storeConsultationMutation.isPending}
+              className="inline-flex items-center gap-2 rounded-2xl border border-medics-primary/40 bg-medics-primary/15 px-6 py-3.5 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {storeConsultationMutation.isPending ? <LoaderCircle size={16} className="animate-spin" /> : null}
+              Save consultation
+            </button>
+          </div>
+        </form>
+
+        {/* Segment 3: Patient Profile Block (Placed underneath, expanded wide) */}
+        {patient && (
+          <div className="w-full project-profile-container">
+            <PatientProfileCard
+              name={name}
+              patientId={patient?.id || "Not specified"}
+              topPills={[
+                { label: "Gender", value: personal.gender },
+                { label: "Blood Type", value: health.blood_type },
+              ]}
+              sections={[
+                {
+                  icon: UserRound,
+                  title: "Account & Contact",
+                  items: [
+                    { label: "Date of Birth", value: formatDateOnly(personal.date_of_birth) },
+                    { label: "Email", value: user?.email },
+                    { label: "Phone", value: personal.phone_number || user?.phone },
+                    { label: "Status", value: attrs.status || user?.user_status },
+                    { label: "Emergency Contact", value: emergency.name },
+                    { label: "Emergency Phone", value: emergency.phone_number },
+                  ],
+                },
+                [
                   {
-                    title: "Contact",
+                    icon: HeartPulse,
+                    title: "Medical Details",
                     items: [
-                      { label: "Date of Birth", value: formatDateOnly(patient?.attributes?.date_of_birth) },
-                      { label: "Email", value: patientIdentity.user?.email },
-                      { label: "Phone", value: patientIdentity.user?.phone },
-                      { label: "Status", value: patientIdentity.user?.user_status },
+                      { label: "Allergies", value: health.allergies },
+                      { label: "Chronic Diseases", value: health.chronic_condition },
+                      { label: "Smoking History", value: lifestyle.smoking || "Not specified" },
+                      { label: "Alcohol Consumption", value: lifestyle.alcohol || "Not specified" },
                     ],
                   },
-                  [
-                    {
-                      icon: null,
-                      title: "Medical",
-                      items: [
-                        { label: "Allergies", value: patient?.attributes?.medical_details?.allergies },
-                        { label: "Chronic Diseases", value: patient?.attributes?.medical_details?.chronic_diseases },
-                      ],
-                    },
-                    {
-                      icon: null,
-                      title: "Physical Stats",
-                      items: [
-                        { label: "Weight (kg)", value: patient?.attributes?.physical_stats?.weight },
-                        { label: "Height (cm)", value: patient?.attributes?.physical_stats?.height },
-                      ],
-                    },
-                  ],
-                ]}
-              />
-            ) : null}
-          </aside>
-        </div>
+                  {
+                    icon: Ruler,
+                    title: "Physical Stats",
+                    items: [
+                      { label: "Weight (kg)", value: health.weight },
+                      { label: "Height (cm)", value: health.height },
+                    ],
+                  },
+                ],
+              ]}
+            />
+          </div>
+        )}
       </div>
     </main>
   );
@@ -339,9 +357,9 @@ function Field({ label, hint, error, children }) {
 
 function SummaryRow({ label, value }) {
   return (
-                  <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3">
+    <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-4 py-3 flex flex-col justify-center">
       <p className="text-[10px] font-bold uppercase tracking-wide text-medics-secondary">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-medics-dark">{value || "N/A"}</p>
+      <p className="mt-1 text-sm font-semibold text-medics-dark truncate">{value || "N/A"}</p>
     </div>
   );
 }

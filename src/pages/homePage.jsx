@@ -69,9 +69,9 @@ export default function HomePage() {
   }, [user]);
 
   const stats = {
-    today_appointments: data?.today_appointments ?? 0,
-    pending_appointments: data?.pending_appointments ?? 0,
-    completed_today: data?.completed_today ?? 0,
+    today_appointments: data?.data?.today_appointments ?? 0,
+    pending_appointments: data?.data?.pending_appointments ?? 0,
+    completed_today: data?.data?.completed_today ?? 0,
   };
 
   const agenda = agendaData?.data?.attributes?.agenda ?? [];
@@ -113,7 +113,7 @@ export default function HomePage() {
     },
   ];
 
-  const summaryPatients = summaryData?.data?.patients ?? [];
+  const summaryPatients = summaryData?.data.data?.patients ?? [];
 
   const handleLogout = () => {
     logout();
@@ -427,25 +427,26 @@ export default function HomePage() {
                         Loading summary...
                       </div>
                     ) : summaryPatients.length ? (
+                      console.log(summaryPatients) ||
                       summaryPatients.map((patientEntry) => (
-                        <article key={patientEntry.patient_id} className="rounded-3xl border border-medics-light/60 bg-medics-bg/35 p-4">
+                        <article key={patientEntry.patient.id} className="rounded-3xl border border-medics-light/60 bg-medics-bg/35 p-4">
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
                               <p className="text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">Completed patient</p>
-                              <h4 className="mt-1 text-lg font-black text-medics-dark">{patientEntry.patient_name}</h4>
+                              <h4 className="mt-1 text-lg font-black text-medics-dark">{patientEntry.patient.user.first_name} {patientEntry.patient.user.last_name}</h4>
                               <p className="mt-1 text-sm text-medics-accent">{patientEntry.completed_appointments_count} completed appointments</p>
                             </div>
                             <div className="flex flex-wrap gap-2">
                               <button
                                 type="button"
-                                onClick={() => openPatientProfile(patientEntry.patient_id)}
+                                onClick={() => openPatientProfile(patientEntry.patient.id)}
                                 className="rounded-xl border border-medics-light/60 bg-medics-bg/40 px-4 py-2 text-xs font-bold text-medics-dark hover:border-medics-secondary"
                               >
                                 Profile
                               </button>
                               <button
                                 type="button"
-                                onClick={() => openPatientAppointments(patientEntry.patient_id)}
+                                onClick={() => openPatientAppointments(patientEntry.patient.id)}
                                 className="rounded-xl border border-medics-primary/40 bg-medics-primary/15 px-4 py-2 text-xs font-bold text-medics-dark hover:border-medics-secondary"
                               >
                                 Appointments
