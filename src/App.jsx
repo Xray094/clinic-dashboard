@@ -22,7 +22,6 @@ import AdminSchedulesPage from "./pages/admin pages/AdminSchedulesPage";
 import AdminVacationsPage from "./pages/admin pages/AdminVacationsPage";
 import AdminPackagesPage from "./pages/admin pages/AdminPackagesPage";
 import AdminInvoicesPage from "./pages/admin pages/AdminInvoicesPage";
-import AdminDoctorDashboardPage from "./pages/admin pages/AdminDoctorDashboardPage";
 import AdminDoctorReviewsPage from "./pages/admin pages/AdminDoctorReviewsPage";
 import AdminDoctorSchedulePage from "./pages/admin pages/AdminDoctorSchedulePage";
 import AdminDoctorScheduleEditorPage from "./pages/admin pages/AdminDoctorScheduleEditorPage";
@@ -105,10 +104,6 @@ function App() {
         <Route path="dashboard" element={<AdminDashboardPage />} />
         <Route path="doctors" element={<AdminDoctorsPage />} />
         <Route path="doctors/:doctorId/profile" element={<ProfilePage />} />
-        <Route
-          path="doctors/:doctorId/dashboard"
-          element={<AdminDoctorDashboardPage />}
-        />
         <Route
           path="doctors/:doctorId/reviews"
           element={<AdminDoctorReviewsPage />}

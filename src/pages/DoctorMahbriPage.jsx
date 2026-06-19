@@ -34,8 +34,20 @@ import {
 import PatientProfileCard from "../components/PatientProfileCard";
 import { toast } from "react-toastify";
 
+// Simple child component inline declaration for context architecture safety
+function InfoRow({ icon, label, value }) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-medics-light/40 bg-medics-bg/20 p-3">
+      <div className="text-medics-accent">{icon}</div>
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-medics-accent">{label}</p>
+        <p className="text-sm font-bold text-medics-dark">{value || "N/A"}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function DoctorPatientListPage({ spec }) {
-  // Navigation tabs are now driving the main left-hand sidebar navigation choices
   const [activeTab, setActiveTab] = useState("patients");
   const [selectedPatientId, setSelectedPatientId] = useState(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -88,44 +100,43 @@ export default function DoctorPatientListPage({ spec }) {
     user?.attributes?.doctor_id ??
     null;
 
-  const { data: doctorData, isLoading: doctorLoading } =
-    useDoctorProfile(profileDoctorId);
+  const { data: doctorData, isLoading: doctorLoading } = useDoctorProfile(profileDoctorId);
 
   // Get patients list
-  const { data: patients, isLoading: patientsLoading } = usePatientsQuery();
+  const { data: patientsData, isLoading: patientsLoading } = usePatientsQuery();
+  
+  // Extract data root safely depending on JSON:API Resource Wrappers
+  const patientsList = Array.isArray(patientsData) ? patientsData : patientsData?.data || [];
 
   // Filter patients dynamically on client side using the search state
-  const filteredPatients = (patients || []).filter((p) => {
-    const patientUser = p.relationships?.user?.[0];
-
-    const fullName =
-      `${patientUser?.first_name ?? ""} ${patientUser?.last_name ?? ""}`.toLowerCase();
-
+  const filteredPatients = patientsList.filter((p) => {
+    // FIXED: Accessing object directly instead of array [0] matching payload root structure
+    const patientUser = p.relationships?.user;
+    const fullName = `${patientUser?.first_name ?? ""} ${patientUser?.last_name ?? ""}`.toLowerCase();
     return fullName.includes(searchTerm.toLowerCase());
   });
-  // Get selected patient data
-  // Get selected patient data
-  const { data: selectedPatient } = usePatientByIdQuery(selectedPatientId);
 
-  const selectedPatientUser = selectedPatient?.relationships?.user?.[0];
+  // Get selected patient data
+  const { data: singlePatientData } = usePatientByIdQuery(selectedPatientId);
+  const selectedPatient = singlePatientData?.data || singlePatientData; // Handles single nested payloads
+  
+  // FIXED: Object mapping instead of array access
+  const selectedPatientUser = selectedPatient?.relationships?.user;
+  const selectedPatientAttrs = selectedPatient?.attributes;
 
   // Get patient media based on specialization
-  const { data: xrays, refetch: refetchXrays } =
-    usePatientXraysQuery(selectedPatientId);
-  const { data: medicalTests, refetch: refetchMedicalTests } =
-    usePatientMedicalTestsQuery(selectedPatientId);
+  const { data: xrays, refetch: refetchXrays } = usePatientXraysQuery(selectedPatientId);
+  const { data: medicalTests, refetch: refetchMedicalTests } = usePatientMedicalTestsQuery(selectedPatientId);
 
   // Upload mutations
   const uploadXrayMutation = useUploadXrayMutation();
-  const uploadMedicalTestMutation = useUploadMedicalTestsMutation();
+  const uploadMutation = isXRay ? uploadXrayMutation : useUploadMedicalTestsMutation();
 
   // Extract doctor info
   const doctor = doctorData?.data;
   const doctorDetails = doctor?.attributes;
   const doctorAccount = doctor?.relationships?.user;
-  const doctorFullName = [doctorAccount?.first_name, doctorAccount?.last_name]
-    .filter(Boolean)
-    .join(" ");
+  const doctorFullName = [doctorAccount?.first_name, doctorAccount?.last_name].filter(Boolean).join(" ");
   const doctorImageUrl = doctorDetails?.photo_url ?? null;
 
   const handleSelectPatient = (patientId) => {
@@ -150,28 +161,22 @@ export default function DoctorPatientListPage({ spec }) {
   const handleUpload = async () => {
     if (!uploadingImage || !selectedPatientId) return;
 
-    const mutation = isXRay ? uploadXrayMutation : uploadMedicalTestMutation;
     const refetch = isXRay ? refetchXrays : refetchMedicalTests;
 
     try {
-      await mutation.mutateAsync({
+      await uploadMutation.mutateAsync({
         patientId: selectedPatientId,
         image: uploadingImage,
       });
       await refetch();
-      toast.success(
-        `${isXRay ? "X-ray" : "Medical test"} uploaded successfully!`,
-      );
+      toast.success(`${isXRay ? "X-ray" : "Medical test"} uploaded successfully!`);
       setShowUploadModal(false);
       setUploadingImage(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
     } catch (error) {
-      toast.error(
-        error?.response?.data?.message ||
-          `Failed to upload ${isXRay ? "x-ray" : "medical test"}`,
-      );
+      toast.error(error?.response?.data?.message || `Failed to upload ${isXRay ? "x-ray" : "medical test"}`);
     }
   };
 
@@ -184,26 +189,20 @@ export default function DoctorPatientListPage({ spec }) {
       }`}
     >
       <div className="grid h-full w-full gap-4 p-4 lg:grid-cols-[280px_1fr]">
-        {/* SIDEBAR NAVIGATION PANEL (Matches image_3ab40a.png) */}
+        {/* SIDEBAR NAVIGATION PANEL */}
         <aside className="flex h-full flex-col rounded-3xl border border-medics-light/70 bg-medics-bg/70 p-5 shadow-2xl backdrop-blur-sm justify-between">
           <div className="space-y-6">
-            {/* Top Branding Section with Light Toggle layout integration */}
             <div className="flex items-center justify-between border-b border-medics-light/40 pb-4">
               <div className="flex items-center gap-3">
                 <div className="grid h-10 w-10 place-items-center rounded-xl bg-linear-to-br from-medics-primary to-medics-secondary text-white shadow-md">
                   <Stethoscope size={18} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-medics-accent">
-                    Medics
-                  </p>
-                  <p className="text-xs font-bold text-medics-dark">
-                    Doctor Console
-                  </p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-medics-accent">Medics</p>
+                  <p className="text-xs font-bold text-medics-dark">Doctor Console</p>
                 </div>
               </div>
 
-              {/* Theme Toggle located inside sidebar menu header exactly like sketch */}
               <button
                 onClick={toggleTheme}
                 className="p-2 rounded-xl border border-medics-light/60 bg-medics-bg/40 text-medics-dark hover:border-medics-secondary transition-all"
@@ -213,12 +212,11 @@ export default function DoctorPatientListPage({ spec }) {
               </button>
             </div>
 
-            {/* Realigned Main Navigation Categories */}
             <nav className="space-y-2">
               <button
                 onClick={() => {
                   setActiveTab("patients");
-                  handleBackToList(); // Ensure list state resets if looking at a single profile
+                  handleBackToList();
                 }}
                 className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-bold transition-all ${
                   activeTab === "patients"
@@ -244,10 +242,9 @@ export default function DoctorPatientListPage({ spec }) {
             </nav>
           </div>
 
-          {/* SIDEBAR FOOTER - SIGN OUT */}
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 px-4 py-3 text-left text-sm font-bold hover:bg-red-500/20 hover:text-red-300 transition-all"
+            className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl border border-medics-light/70 bg-medics-bg/40 px-4 py-3 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary"
           >
             <LogOut size={18} />
             Sign Out
@@ -256,9 +253,7 @@ export default function DoctorPatientListPage({ spec }) {
 
         {/* MAIN BODY CONTENT AREA */}
         <div className="flex h-full flex-col overflow-y-auto pr-1 space-y-4">
-          {/* Dynamic Content Switching Logic depending on active main navigation */}
           {selectedPatientId && selectedPatient ? (
-            /* VIEW INDIVIDUAL PATIENT DATA (TRIGGERED FROM WORKFLOW) */
             <div className="space-y-4 animate-in fade-in duration-200">
               <header className="flex items-center justify-between rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-4 backdrop-blur-sm">
                 <button
@@ -276,18 +271,17 @@ export default function DoctorPatientListPage({ spec }) {
                   Upload {isXRay ? "X-ray" : "Medical Test"}
                 </button>
               </header>
-
               <PatientProfileCard
-                name={`${selectedPatientUser?.first_name ?? ""} ${selectedPatientUser?.last_name ?? ""}`.trim()}
+                name={`${selectedPatientAttrs?.personal_data?.first_name ?? ""} ${selectedPatientAttrs?.personal_data?.last_name ?? ""}`.trim()}
                 patientId={selectedPatient?.id || "N/A"}
                 topPills={[
                   {
                     label: "Gender",
-                    value: selectedPatient?.attributes?.gender,
+                    value: selectedPatientAttrs?.personal_data?.gender,
                   },
                   {
                     label: "Blood Type",
-                    value: selectedPatient?.attributes?.blood_type,
+                    value: selectedPatientAttrs?.health_assessment?.blood_type,
                   },
                 ]}
                 sections={[
@@ -301,84 +295,65 @@ export default function DoctorPatientListPage({ spec }) {
                       },
                       {
                         label: "Phone",
-                        value: selectedPatientUser?.phone,
+                        value: selectedPatientAttrs?.personal_data?.phone_number || selectedPatientUser?.phone,
                       },
                       {
                         label: "Date of Birth",
-                        value: selectedPatient?.attributes?.date_of_birth
-                          ? new Date(
-                              selectedPatient.attributes.date_of_birth,
-                            ).toLocaleDateString()
+                        value: selectedPatientAttrs?.personal_data?.date_of_birth
+                          ? new Date(selectedPatientAttrs.personal_data.date_of_birth).toLocaleDateString()
                           : "N/A",
                       },
                       {
                         label: "Emergency Contact",
-                        value:
-                          selectedPatient?.attributes?.emergency_contact_name,
+                        value: selectedPatientAttrs?.emergency_contact?.name,
                       },
                       {
                         label: "Emergency Contact Phone",
-                        value:
-                          selectedPatient?.attributes?.emergency_contact_phone,
+                        value: selectedPatientAttrs?.emergency_contact?.phone_number,
                       },
                     ],
                   },
-                  [
-                    {
-                      icon: BriefcaseMedical,
-                      title: "Medical Details",
-                      items: [
-                        {
-                          label: "Allergies",
-                          value:
-                            selectedPatient?.attributes?.medical_details
-                              ?.allergies,
-                        },
-                        {
-                          label: "Chronic Diseases",
-                          value:
-                            selectedPatient?.attributes?.medical_details
-                              ?.chronic_diseases,
-                        },
-                        {
-                          label: "Smoker",
-                          value: selectedPatient?.attributes?.habits?.is_smoker
-                            ? "Yes"
-                            : "No",
-                        },
-                        {
-                          label: "Drinks Alcohol",
-                          value: selectedPatient?.attributes?.habits
-                            ?.drinks_alcohol
-                            ? "Yes"
-                            : "No",
-                        },
-                      ],
-                    },
-                    {
-                      icon: FileText,
-                      title: "Physical Stats",
-                      items: [
-                        {
-                          label: "Weight (kg)",
-                          value:
-                            selectedPatient?.attributes?.physical_stats?.weight,
-                        },
-                        {
-                          label: "Height (cm)",
-                          value:
-                            selectedPatient?.attributes?.physical_stats?.height,
-                        },
-                      ],
-                    },
-                  ],
+                  {
+                    icon: BriefcaseMedical,
+                    title: "Medical Details",
+                    items: [
+                      {
+                        label: "Allergies",
+                        value: selectedPatientAttrs?.health_assessment?.allergies,
+                      },
+                      {
+                        label: "Chronic Diseases",
+                        value: selectedPatientAttrs?.health_assessment?.chronic_condition,
+                      },
+                      {
+                        label: "Smoker",
+                        value: selectedPatientAttrs?.life_style?.is_smoker ? "Yes" : "No",
+                      },
+                      {
+                        label: "Drinks Alcohol",
+                        value: selectedPatientAttrs?.life_style?.drinks_alcohol ? "Yes" : "No",
+                      },
+                    ],
+                  },
+                  {
+                    icon: FileText,
+                    title: "Physical Stats",
+                    items: [
+                      {
+                        label: "Weight (kg)",
+                        value: selectedPatientAttrs?.health_assessment?.weight,
+                      },
+                      {
+                        label: "Height (cm)",
+                        value: selectedPatientAttrs?.health_assessment?.height,
+                      },
+                    ],
+                  },
                 ]}
               />
             </div>
           ) : activeTab === "patients" ? (
-            /* PATIENTS CONTENT TAB (Direct structural mirror of image_3ab40a.png) */
             <div className="space-y-4 animate-in fade-in duration-200">
-              {/* Main Structural Search Input positioned directly at the top of the content panel */}
               <div className="relative w-full">
                 <input
                   type="text"
@@ -387,35 +362,32 @@ export default function DoctorPatientListPage({ spec }) {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-11 pr-4 py-3.5 border border-medics-light/70 bg-medics-bg/60 backdrop-blur-sm rounded-2xl focus:outline-none focus:ring-2 focus:ring-medics-secondary/40 text-sm text-medics-dark shadow-sm transition"
                 />
-                <Search
-                  className="absolute left-4 top-4 text-medics-accent"
-                  size={18}
-                />
+                <Search className="absolute left-4 top-4 text-medics-accent" size={18} />
               </div>
 
-              {/* Dedicated list layout wrapper */}
               <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-5 backdrop-blur-sm shadow-xl">
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-medics-secondary">
-                    {pageTitle} ({filteredPatients.length})
+                    ={pageTitle} ({filteredPatients.length})
                   </h2>
                 </div>
 
                 {patientsLoading ? (
                   <div className="flex items-center justify-center py-12 text-sm font-semibold text-medics-accent gap-2">
-                    <LoaderCircle size={18} className="animate-spin" /> Loading
-                    patient data...
+                    <LoaderCircle size={18} className="animate-spin" /> Loading patient data...
                   </div>
                 ) : filteredPatients.length > 0 ? (
                   <div className="space-y-3">
                     {filteredPatients.map((patient) => {
-                      const patientUser = patient.relationships?.user?.[0];
+                      // FIXED: Structural alignment with real object relationship reference payload data
+                      const patientUser = patient.relationships?.user;
+                      const patientAttrs = patient.attributes;
 
                       const patientName =
+                        `${patientAttrs?.personal_data?.first_name ?? ""} ${patientAttrs?.personal_data?.last_name ?? ""}`.trim() ||
                         `${patientUser?.first_name ?? ""} ${patientUser?.last_name ?? ""}`.trim();
 
-                      const patientEmail =
-                        patientUser?.email ?? "No email provided";
+                      const patientEmail = patientUser?.email ?? "No email provided";
 
                       return (
                         <article
@@ -427,12 +399,8 @@ export default function DoctorPatientListPage({ spec }) {
                               <UserCircle2 size={24} />
                             </div>
                             <div>
-                              <h3 className="font-bold text-medics-dark">
-                                {patientName || "Unknown Patient"}
-                              </h3>
-                              <p className="text-sm text-medics-accent">
-                                {patientEmail || "No email provided"}
-                              </p>
+                              <h3 className="font-bold text-medics-dark">{patientName || "Unknown Patient"}</h3>
+                              <p className="text-sm text-medics-accent">{patientEmail}</p>
                             </div>
                           </div>
                           <div className="flex gap-2">
@@ -460,21 +428,18 @@ export default function DoctorPatientListPage({ spec }) {
                 ) : (
                   <div className="flex flex-col items-center justify-center gap-3 border border-dashed border-medics-light/40 bg-medics-bg/20 py-12 rounded-xl">
                     <UserCircle2 size={48} className="text-medics-accent/50" />
-                    <p className="text-sm font-semibold text-medics-accent">
-                      No matched patient records found
-                    </p>
+                    <p className="text-sm font-semibold text-medics-accent">No matched patient records found</p>
                   </div>
                 )}
               </div>
             </div>
           ) : (
-            /* DOCTOR PROFILE ACCOUNT DETAILS CONTENT VIEW TAB */
+            /* DOCTOR PROFILE TAB */
             <div className="space-y-4 animate-in fade-in duration-200">
               {doctorLoading ? (
                 <div className="grid min-h-60 place-items-center text-medics-accent text-sm font-semibold">
                   <span className="inline-flex items-center gap-2">
-                    <LoaderCircle size={18} className="animate-spin" /> Loading
-                    details...
+                    <LoaderCircle size={18} className="animate-spin" /> Loading details...
                   </span>
                 </div>
               ) : !doctor ? (
@@ -483,7 +448,6 @@ export default function DoctorPatientListPage({ spec }) {
                 </div>
               ) : (
                 <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-                  {/* Doctor Profile Info */}
                   <article className="rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-6 shadow-xl backdrop-blur-sm">
                     <div className="flex items-start gap-4">
                       <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-medics-light/80 bg-medics-primary/20 text-medics-dark flex items-center justify-center shadow-inner">
@@ -494,95 +458,46 @@ export default function DoctorPatientListPage({ spec }) {
                             className="h-full w-full object-cover object-center"
                           />
                         ) : (
-                          <UserCircle2
-                            size={40}
-                            className="text-medics-dark/70"
-                          />
+                          <UserCircle2 size={40} className="text-medics-dark/70" />
                         )}
                       </div>
                       <div>
-                        <h1 className="text-2xl font-black text-medics-dark">
-                          {doctorFullName}
-                        </h1>
+                        <h1 className="text-2xl font-black text-medics-dark">{doctorFullName}</h1>
                         <p className="mt-1 text-sm font-semibold text-medics-secondary">
                           {doctorDetails?.specialization ?? "General Practice"}
                         </p>
                         <p className="mt-1 text-xs font-medium text-medics-accent">
-                          License Reference:{" "}
-                          {doctorDetails?.license_number ?? "N/A"}
+                          License Reference: {doctorDetails?.license_number ?? "N/A"}
                         </p>
                       </div>
                     </div>
 
                     <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                      <InfoRow
-                        icon={<BriefcaseMedical size={16} />}
-                        label="Specialization"
-                        value={doctorDetails?.specialization}
-                      />
-                      <InfoRow
-                        icon={<GraduationCap size={16} />}
-                        label="Education"
-                        value={doctorDetails?.education}
-                      />
-                      <InfoRow
-                        icon={<BadgeCheck size={16} />}
-                        label="Certification"
-                        value={doctorDetails?.certification}
-                      />
-                      <InfoRow
-                        icon={<Timer size={16} />}
-                        label="Experience"
-                        value={`${doctorDetails?.years_of_experience ?? 0} Years`}
-                      />
-                      <InfoRow
-                        icon={<IdCard size={16} />}
-                        label="License"
-                        value={doctorDetails?.license_number}
-                      />
-                      <InfoRow
-                        icon={<Wallet size={16} />}
-                        label="Consultation Rate"
-                        value={`$${doctorDetails?.session_price ?? "0.00"}`}
-                      />
+                      <InfoRow icon={<BriefcaseMedical size={16} />} label="Specialization" value={doctorDetails?.specialization} />
+                      <InfoRow icon={<GraduationCap size={16} />} label="Education" value={doctorDetails?.education} />
+                      <InfoRow icon={<BadgeCheck size={16} />} label="Certification" value={doctorDetails?.certification} />
+                      <InfoRow icon={<Timer size={16} />} label="Experience" value={`${doctorDetails?.years_of_experience ?? 0} Years`} />
+                      <InfoRow icon={<IdCard size={16} />} label="License" value={doctorDetails?.license_number} />
+                      <InfoRow icon={<Wallet size={16} />} label="Consultation Rate" value={`$${doctorDetails?.session_price ?? "0.00"}`} />
                     </div>
 
                     <div className="mt-4 rounded-xl border border-medics-light/60 bg-medics-bg/30 p-4">
-                      <h2 className="text-sm font-bold uppercase tracking-wide text-medics-secondary">
-                        Biography
-                      </h2>
+                      <h2 className="text-sm font-bold uppercase tracking-wide text-medics-secondary">Biography</h2>
                       <p className="mt-2 text-sm leading-relaxed text-medics-dark">
                         {doctorDetails?.bio ?? "No public biography provided."}
                       </p>
                     </div>
                   </article>
 
-                  {/* Associated Account Specifications */}
                   <article className="rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-6 shadow-xl backdrop-blur-sm space-y-4">
                     <h2 className="text-lg font-black text-medics-dark border-b border-medics-light/40 pb-2">
                       Account Administration
                     </h2>
                     <div className="space-y-3">
-                      <InfoRow
-                        icon={<Mail size={16} />}
-                        label="Email Address"
-                        value={doctorAccount?.email}
-                      />
-                      <InfoRow
-                        icon={<Phone size={16} />}
-                        label="Contact Number"
-                        value={doctorAccount?.phone ?? "N/A"}
-                      />
-                      <InfoRow
-                        icon={<Wallet size={16} />}
-                        label="Platform Balance"
-                        value={`$${doctorAccount?.wallet_balance ?? "0.00"}`}
-                      />
-                      <InfoRow
-                        icon={<BadgeCheck size={16} />}
-                        label="User Status"
-                        value={doctorAccount?.user_status ?? "Active"}
-                      />
+                      <InfoRow icon={<Mail size={16} />} label="Email Address" value={doctorAccount?.email} />
+                      <InfoRow icon={<Phone size={16} />} label="Contact Number" value={doctorAccount?.phone ?? "N/A"} />
+                      <InfoRow icon={<Wallet size={16} />} label="Platform Balance" value={`$${doctorAccount?.wallet_balance ?? "0.00"}`} />
+                      <InfoRow icon={<BadgeCheck size={16} />} label="User Status" value={doctorAccount?.user_status ?? "Active"} />
                     </div>
                   </article>
                 </div>
@@ -596,80 +511,49 @@ export default function DoctorPatientListPage({ spec }) {
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
           <div className="w-full max-w-md rounded-2xl border border-medics-light/60 bg-medics-bg p-6 shadow-2xl">
-            <h3 className="text-lg font-black text-medics-dark">
-              Upload {isXRay ? "X-ray" : "Medical Test"} File
+            <h3 className="text-lg font-bold text-medics-dark mb-4">
+              Upload {isXRay ? "X-ray" : "Medical Test Record"}
             </h3>
-            <p className="mt-2 text-sm text-medics-accent">
-              Select an image file from your device to save to the selected
-              patient profile history.
-            </p>
-
-            <div className="mt-4">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="w-full rounded-xl border border-medics-light/60 bg-medics-bg/40 px-4 py-3 text-sm text-medics-dark file:mr-4 file:rounded-xl file:border-0 file:bg-medics-primary/20 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-medics-dark file:cursor-pointer"
-              />
-            </div>
-
-            {uploadingImage && (
-              <div className="mt-3 rounded-xl border border-medics-primary/40 bg-medics-primary/10 px-4 py-2">
-                <p className="text-xs font-medium text-medics-dark truncate">
-                  Ready to send: {uploadingImage.name}
-                </p>
-              </div>
-            )}
-
-            <div className="mt-6 flex gap-3">
-              <button
-                onClick={() => {
-                  setShowUploadModal(false);
-                  setUploadingImage(null);
-                  if (fileInputRef.current) fileInputRef.current.value = "";
-                }}
-                className="flex-1 rounded-xl border border-medics-light/60 bg-medics-bg/40 px-4 py-2 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleUpload}
-                disabled={
-                  !uploadingImage ||
-                  uploadXrayMutation.isPending ||
-                  uploadMedicalTestMutation.isPending
-                }
-                className="flex-1 rounded-xl border border-medics-primary/40 bg-medics-primary/20 px-4 py-2 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary disabled:opacity-50"
-              >
-                {uploadXrayMutation.isPending ||
-                uploadMedicalTestMutation.isPending ? (
-                  <span className="inline-flex items-center gap-2 justify-center">
-                    <LoaderCircle size={14} className="animate-spin" />{" "}
-                    Processing...
+            <div className="space-y-4">
+              <div className="flex flex-col items-center justify-center border-2 border-dashed border-medics-light/60 rounded-xl p-6 bg-medics-bg/40">
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleFileChange}
+                  accept="image/*,.pdf"
+                  className="hidden"
+                  id="modal-file-upload"
+                />
+                <label htmlFor="modal-file-upload" className="cursor-pointer flex flex-col items-center gap-2">
+                  <Upload className="text-medics-accent" size={32} />
+                  <span className="text-xs font-semibold text-medics-dark">
+                    {uploadingImage ? uploadingImage.name : "Select a document file or photo"}
                   </span>
-                ) : (
-                  "Upload"
-                )}
-              </button>
+                </label>
+              </div>
+
+              <div className="flex gap-3 justify-end mt-4">
+                <button
+                  onClick={() => {
+                    setShowUploadModal(false);
+                    setUploadingImage(null);
+                  }}
+                  className="px-4 py-2 text-xs font-bold text-medics-accent hover:text-medics-dark transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleUpload}
+                  disabled={!uploadingImage}
+                  className="px-4 py-2 rounded-xl bg-medics-primary text-white text-xs font-bold disabled:opacity-50 transition"
+                >
+                  Confirm Upload
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
     </main>
-  );
-}
-
-function InfoRow({ icon, label, value }) {
-  return (
-    <div className="rounded-xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
-      <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-medics-secondary">
-        {icon}
-        {label}
-      </p>
-      <p className="mt-1 text-sm font-semibold text-medics-dark">
-        {value ?? "N/A"}
-      </p>
-    </div>
   );
 }
