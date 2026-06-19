@@ -121,8 +121,7 @@ export default function DoctorAppointmentPage() {
               <InfoCard icon={Stethoscope} label="Doctor ID" value={attributes.doctor_id} />
               <InfoCard icon={UserRound} label="Patient ID" value={attributes.patient_id} />
               <InfoCard icon={ClipboardList} label="Reason" value={attributes.reason} />
-              <InfoCard icon={ClipboardList} label="Notes" value={attributes.notes || "No Notes"} />
-              <InfoCard icon={ClipboardList} label="Reminder sent" value={attributes.reminder_sent ? "Yes" : "No"} />
+              {/*<InfoCard icon={ClipboardList} label="Notes" value={attributes.notes || "No Notes"} />*/}
               <InfoCard icon={ClipboardList} label="Created at" value={attributes.created_at} />
             </div>
 
