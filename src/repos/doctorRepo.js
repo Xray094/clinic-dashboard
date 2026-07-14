@@ -32,10 +32,18 @@ export const useDoctorSummaryQuery = (search = "") => {
   });
 };
 
-export const useDoctorPatientAppointmentsQuery = (patientId, date = "") => {
+export const useDoctorPatientAppointmentsQuery = (patientId, filters = {}) => {
+  const { date = "", search = "", specialization = "" } = filters || {};
+
+  const queryParams = {
+    ...(date ? { date } : {}),
+    ...(search ? { search } : {}),
+    ...(specialization ? { specialization } : {}),
+  };
+
   return useQuery({
-    queryKey: ["doctor-summary", "patient-appointments", patientId, date],
-    queryFn: () => getDoctorPatientAppointments(patientId, date ? { date } : {}),
+    queryKey: ["doctor-summary", "patient-appointments", patientId, date, search, specialization],
+    queryFn: () => getDoctorPatientAppointments(patientId, Object.keys(queryParams).length ? queryParams : {}),
     enabled: Boolean(patientId),
     refetchOnWindowFocus: false,
   });
