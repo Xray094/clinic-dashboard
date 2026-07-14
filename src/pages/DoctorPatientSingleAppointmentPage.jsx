@@ -118,8 +118,6 @@ export default function DoctorAppointmentPage() {
             <div className="mt-5 grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               <InfoCard icon={CalendarDays} label="Date" value={formatDateOnly(attributes.appointment_date)} />
               <InfoCard icon={ClipboardList} label="Time" value={`${attributes.start_time || "Not Specified"} - ${attributes.end_time || "Not Specified"}`} />
-              <InfoCard icon={Stethoscope} label="Doctor ID" value={attributes.doctor_id} />
-              <InfoCard icon={UserRound} label="Patient ID" value={attributes.patient_id} />
               <InfoCard icon={ClipboardList} label="Reason" value={attributes.reason} />
               {/*<InfoCard icon={ClipboardList} label="Notes" value={attributes.notes || "No Notes"} />*/}
               <InfoCard icon={ClipboardList} label="Created at" value={attributes.created_at} />

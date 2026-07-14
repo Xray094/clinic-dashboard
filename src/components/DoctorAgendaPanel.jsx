@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, UserRound } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useCancelAppointmentMutation, useMarkAppointmentNoShowMutation } from "../repos/doctorRepo";
 
 const appointmentLabelClass = {
   pending: "border-amber-400/30 bg-amber-500/10 text-amber-100",
@@ -15,13 +17,15 @@ export default function DoctorAgendaPanel({
   emptyMessage = "No agenda available.",
   onSelectAppointment,
 }) {
+  const navigate = useNavigate();
+  const markNoShowMutation = useMarkAppointmentNoShowMutation();
+  const cancelMutation = useCancelAppointmentMutation();
   const [selectedDate, setSelectedDate] = useState(agenda[0]?.full_date ?? null);
 
-  useEffect(() => {
-    setSelectedDate(agenda[0]?.full_date ?? null);
-  }, [agenda]);
-
-  const selectedDay = useMemo(() => agenda.find((day) => day.full_date === selectedDate) ?? agenda[0] ?? null, [agenda, selectedDate]);
+  const selectedDay = useMemo(() => {
+    const dayToPick = selectedDate ?? agenda[0]?.full_date ?? null;
+    return agenda.find((day) => day.full_date === dayToPick) ?? agenda[0] ?? null;
+  }, [agenda, selectedDate]);
   const selectedDayAppointments = selectedDay?.booked_appointments ?? selectedDay?.appointments ?? [];
 
   return (
@@ -77,12 +81,16 @@ export default function DoctorAgendaPanel({
             <div className="mt-4 space-y-3">
               {selectedDayAppointments.length ? (
                 selectedDayAppointments.map((appointmentItem) => {
+                  const isPending = String(appointmentItem.status) === "pending";
                   return (
                     <button
                       key={appointmentItem.appointment_id}
                       type="button"
-                        onClick={() => onSelectAppointment?.(appointmentItem.appointment_id)}
-                        className="w-full rounded-2xl border border-medics-light/60 bg-medics-bg/35 p-4 text-left transition-all hover:border-medics-secondary/70"
+                      onClick={() => {
+                        if (isPending) return;
+                        onSelectAppointment?.(appointmentItem.appointment_id);
+                      }}
+                      className="w-full rounded-2xl border border-medics-light/60 bg-medics-bg/35 p-4 text-left transition-all hover:border-medics-secondary/70"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
@@ -104,6 +112,64 @@ export default function DoctorAgendaPanel({
                         </span>
                         <span className="text-xs text-medics-accent">Appointment #{appointmentItem.appointment_id}</span>
                       </div>
+
+                      {String(appointmentItem.status) === "pending" ? (
+                        <div className="mt-4 flex flex-wrap gap-3 border-t border-medics-light/20 pt-4">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              markNoShowMutation.mutate(appointmentItem.appointment_id);
+                            }}
+                            disabled={markNoShowMutation.isPending}
+                            className="inline-flex items-center gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-xs sm:text-sm font-bold text-rose-100 transition-colors hover:border-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            Mark no show
+                          </button>
+
+                          {(() => {
+                            const appointmentDate = appointmentItem.appointment_date;
+                            const startTime = appointmentItem.start_time;
+
+                            const canCancel = (() => {
+                              if (String(appointmentItem.status) !== "pending") return false;
+                              if (!appointmentDate || !startTime) return false;
+
+                              const appointmentDateTime = new Date(`${appointmentDate}T${startTime}`);
+                              if (Number.isNaN(appointmentDateTime.getTime())) return false;
+
+                              return appointmentDateTime.getTime() - Date.now() >= 2 * 60 * 60 * 1000;
+                            })();
+
+                            if (!canCancel) return null;
+
+                            return (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  cancelMutation.mutate(appointmentItem.appointment_id);
+                                }}
+                                disabled={cancelMutation.isPending}
+                                className="inline-flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs sm:text-sm font-bold text-red-100 transition-colors hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-60"
+                              >
+                                Cancel
+                              </button>
+                            );
+                          })()}
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/doctors/appointments/${appointmentItem.appointment_id}/consultation`);
+                            }}
+                            className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs sm:text-sm font-bold text-emerald-100 transition-colors hover:border-emerald-300 ml-auto"
+                          >
+                            Go To Consulation Page
+                          </button>
+                        </div>
+                      ) : null}
                     </button>
                   );
                 })
