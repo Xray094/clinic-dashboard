@@ -130,7 +130,6 @@ export default function DoctorAgendaPanel({
                           {(() => {
                             const appointmentDate = appointmentItem.appointment_date;
                             const startTime = appointmentItem.start_time;
-
                             const canCancel = (() => {
                               if (String(appointmentItem.status) !== "pending") return false;
                               if (!appointmentDate || !startTime) return false;
@@ -139,8 +138,7 @@ export default function DoctorAgendaPanel({
                               if (Number.isNaN(appointmentDateTime.getTime())) return false;
 
                               return appointmentDateTime.getTime() - Date.now() >= 2 * 60 * 60 * 1000;
-                            })();
-
+                            })();    
                             if (!canCancel) return null;
 
                             return (
@@ -148,7 +146,10 @@ export default function DoctorAgendaPanel({
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  cancelMutation.mutate(appointmentItem.appointment_id);
+                                  cancelMutation.mutate(appointmentItem.appointment_id, {
+                                    onSuccess: () => {
+                                    },
+                                  });
                                 }}
                                 disabled={cancelMutation.isPending}
                                 className="inline-flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs sm:text-sm font-bold text-red-100 transition-colors hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-60"
