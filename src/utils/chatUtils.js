@@ -1,5 +1,19 @@
 import { getPatientIdentity } from "./patientUtils";
 
+export function normalizePatientThreadsPayload(payload) {
+  const list = payload?.message || payload?.data?.message || payload?.data || payload;
+  const items = Array.isArray(list) ? list : [];
+
+  return items.map((item) => ({
+    id: item?.patient_id ?? item?.id,
+    name: item?.patient_name || item?.name || "",
+    email: item?.patient_email || "",
+    last_message: item?.last_message || "",
+    last_message_time: item?.last_message_time || null,
+    unread_count: Number(item?.unread_count) || 0,
+  }));
+}
+
 export function normalizeMessagesPayload(payload) {
   const list = payload?.data?.data || payload?.data || payload;
   const items = Array.isArray(list) ? list : [];

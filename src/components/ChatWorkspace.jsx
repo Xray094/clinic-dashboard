@@ -6,10 +6,10 @@ import { useAuthStore } from "../store/useAuthStore";
 
 export default function ChatWorkspace({ workspace }) {
   const navigate = useNavigate();
-  const currentUserId = useAuthStore((state) => state.user?.id);
+const currentUserId = useAuthStore((state) => state.user?.id);
   const {
-    searchId,
-    setSearchId,
+    searchQuery,
+    setSearchQuery,
     newMessage,
     setNewMessage,
     selectedPatient,
@@ -21,12 +21,12 @@ export default function ChatWorkspace({ workspace }) {
     searchError,
     isLoadingPatients,
     isLoadingMessages,
-    handleSearchById,
+    handleSearchByName,
     handleSendMessage,
   } = workspace;
 
-  const messageBottomRef = useRef(null);
-  const selectedPatientName = selectedPatient ? getPatientIdentity(selectedPatient).name : "";
+const messageBottomRef = useRef(null);
+  const selectedPatientName = selectedPatient ? (selectedPatient.name || getPatientIdentity(selectedPatient).name) : "";
 
   useEffect(() => {
     messageBottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -44,13 +44,13 @@ export default function ChatWorkspace({ workspace }) {
           <Bell size={18} className="text-medics-accent" />
         </div>
 
-        <form onSubmit={handleSearchById} className="mb-3">
+<form onSubmit={handleSearchByName} className="mb-3">
           <div className="flex items-center gap-2 rounded-xl border border-medics-light/60 bg-medics-bg/30 px-3 py-2">
             <Search size={16} className="text-medics-accent" />
             <input
-              value={searchId}
-              onChange={(e) => setSearchId(e.target.value.replace(/[^0-9]/g, ""))}
-              placeholder="Search by patient ID"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by patient name"
               className="w-full bg-transparent text-sm font-medium text-medics-dark outline-none"
             />
           </div>
@@ -85,10 +85,13 @@ export default function ChatWorkspace({ workspace }) {
               <LoaderCircle size={17} className="animate-spin" />
             </div>
           ) : (
-            sortedPatients.map((patient) => {
+sortedPatients.map((patient) => {
               const isSelected = String(selectedPatient?.id) === String(patient.id);
-              const hasUnread = Boolean(unreadMap[patient.id]);
-              const patientName = getPatientIdentity(patient).name;
+              const unread = Number(unreadMap[patient.id] !== undefined ? (unreadMap[patient.id] ? 1 : 0) : patient.unread_count);
+              const hasUnread = unread > 0;
+              const patientName = patient.name || getPatientIdentity(patient).name;
+              const lastMessage = patient.last_message || "No messages";
+              const lastMessageTime = patient.last_message_time ? new Date(patient.last_message_time).toLocaleString() : "";
 
               return (
                 <button
@@ -100,15 +103,23 @@ export default function ChatWorkspace({ workspace }) {
                       : "border-medics-light/60 bg-medics-bg/30 hover:border-medics-secondary"
                   }`}
                 >
-                  <div>
-                    <p className="text-sm font-bold text-medics-dark">{patientName}</p>
-                    <p className="mt-1 text-xs font-medium text-medics-accent">ID: {patient.id}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-bold text-medics-dark">{patientName}</p>
+                      {lastMessageTime && (
+                        <span className="shrink-0 text-[10px] font-semibold text-medics-accent">{lastMessageTime}</span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs font-medium text-medics-accent">{patient.email}</p>
+                    <p className="mt-1 truncate text-xs text-medics-dark/70">{lastMessage}</p>
                   </div>
 
                   {hasUnread ? (
-                    <span className="inline-flex h-4 w-4 rounded-full bg-red-500" />
+                    <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                      {unread}
+                    </span>
                   ) : (
-                    <CircleDot size={14} className="text-medics-accent/30" />
+                    <CircleDot size={14} className="ml-2 shrink-0 text-medics-accent/30" />
                   )}
                 </button>
               );

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getMessagesByPatientId } from "../services/chatService";
-import { usePatientMessagesQuery, useSendPatientMessageMutation } from "../repos/chatRepo";
-import { usePatientByIdQuery, usePatientsQuery } from "../repos/patientRepo";
+import {
+  useDoctorChatPatientThreadsQuery,
+  usePatientMessagesQuery,
+  useSendPatientMessageMutation,
+} from "../repos/chatRepo";
 import echo from "../services/echo";
 import {
   buildNotification,
@@ -44,14 +47,13 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
   const subscribedConversationsRef = useRef(new Set());
 
   const [selectedPatient, setSelectedPatient] = useState(null);
-  const [searchId, setSearchId] = useState("");
-  const [appliedSearchId, setAppliedSearchId] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [newMessage, setNewMessage] = useState("");
   const [notifications, setNotifications] = useState([]);
   const [unreadMap, setUnreadMap] = useState({});
 
-  const patientsQuery = usePatientsQuery();
-  const searchPatientQuery = usePatientByIdQuery(appliedSearchId);
+  const threadsQuery = useDoctorChatPatientThreadsQuery(appliedSearch);
   const sendMessageMutation = useSendPatientMessageMutation();
 
   const selectedPatientId = selectedPatient?.id;
@@ -59,51 +61,41 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
     staleTime: Infinity,
   });
 
-  const sourcePatients = patientsQuery.data || [];
-  const searchPatient = searchPatientQuery.data;
-
-  const listedPatients = useMemo(() => {
-    const list = appliedSearchId ? (searchPatient ? [searchPatient] : []) : sourcePatients;
-    return list;
-  }, [appliedSearchId, searchPatient, sourcePatients]);
+  const sourcePatients = threadsQuery.data || [];
 
   const sortedPatients = useMemo(() => {
-    const list = [...listedPatients];
+    const list = [...sourcePatients];
     list.sort((a, b) => {
-      const aUnread = unreadMap[a.id] ? 1 : 0;
-      const bUnread = unreadMap[b.id] ? 1 : 0;
+      const aUnread = Number(unreadMap[a.id] ?? a.unread_count) > 0 ? 1 : 0;
+      const bUnread = Number(unreadMap[b.id] ?? b.unread_count) > 0 ? 1 : 0;
       if (aUnread !== bUnread) return bUnread - aUnread;
       return Number(a.id) - Number(b.id);
     });
     return list;
-  }, [listedPatients, unreadMap]);
+  }, [sourcePatients, unreadMap]);
 
   const messages = messagesQuery.data?.messages || [];
 
   const searchError = useMemo(() => {
-    if (!appliedSearchId || searchPatientQuery.isLoading) return "";
-    return searchPatient ? "" : "No patient found for this ID.";
-  }, [appliedSearchId, searchPatientQuery.isLoading, searchPatient]);
+    if (!appliedSearch || threadsQuery.isLoading) return "";
+    return sourcePatients.length ? "" : "No patient found.";
+  }, [appliedSearch, threadsQuery.isLoading, sourcePatients.length]);
 
-  const isLoadingPatients = appliedSearchId ? searchPatientQuery.isLoading : patientsQuery.isLoading;
+  const isLoadingPatients = threadsQuery.isLoading;
 
   const markAsRead = (patientId) => {
     setUnreadMap((prev) => ({ ...prev, [patientId]: false }));
   };
 
-  const selectPatient = (patient) => {
+const selectPatient = (patient) => {
     setSelectedPatient(patient);
     markAsRead(patient.id);
   };
 
-  const handleSearchById = async (event) => {
+const handleSearchByName = async (event) => {
     event.preventDefault();
-    const value = searchId.trim();
-    if (!value) {
-      setAppliedSearchId("");
-      return;
-    }
-    setAppliedSearchId(value);
+    const value = searchQuery.trim();
+    setAppliedSearch(value);
   };
 
   const handleSendMessage = async () => {
@@ -322,13 +314,13 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
       subscribedConversationsRef.current.forEach((channelName) => {
         echo.leave(channelName);
       });
-      subscribedConversationsRef.current.clear();
+subscribedConversationsRef.current.clear();
     };
   }, []);
 
   return {
-    searchId,
-    setSearchId,
+    searchQuery,
+    setSearchQuery,
     newMessage,
     setNewMessage,
     selectedPatient,
@@ -340,7 +332,7 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
     searchError,
     isLoadingPatients,
     isLoadingMessages: messagesQuery.isLoading,
-    handleSearchById,
+    handleSearchByName,
     handleSendMessage,
   };
 }

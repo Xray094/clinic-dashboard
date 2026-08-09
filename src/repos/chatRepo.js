@@ -1,6 +1,24 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { getMessagesByPatientId, sendMessageToPatient } from "../services/chatService";
-import { normalizeConversationPayload } from "../utils/chatUtils";
+import {
+  getDoctorChatPatientThreads,
+  getMessagesByPatientId,
+  sendMessageToPatient,
+} from "../services/chatService";
+import {
+  normalizeConversationPayload,
+  normalizePatientThreadsPayload,
+} from "../utils/chatUtils";
+
+export const useDoctorChatPatientThreadsQuery = (search = "") => {
+  return useQuery({
+    queryKey: ["doctor", "chat", "patient-threads", search],
+    queryFn: async () => {
+      const response = await getDoctorChatPatientThreads(search ? { search } : {});
+      return normalizePatientThreadsPayload(response);
+    },
+    refetchOnWindowFocus: false,
+  });
+};
 
 export const usePatientMessagesQuery = (patientId, config = {}) => {
   return useQuery({
