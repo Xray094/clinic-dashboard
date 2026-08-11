@@ -48,21 +48,32 @@ export default function DoctorPatientProfilePage() {
           <PatientProfileCard
             name={name}
             patientId={patient?.id || "Not specified"}
-            topPills={[
-              { label: "Gender", value: personal.gender },
-              { label: "Blood Type", value: health.blood_type },
-            ]}
             sections={[
               {
                 icon: UserRound,
-                title: "Account & Contact",
+                title: "Patient Details",
                 items: [
                   { label: "Date of Birth", value: formatDateOnly(personal.date_of_birth) },
+                  { label: "Gender", value: personal.gender },
+                  { label: "Blood Type", value: health.blood_type },
+                  { label: "City", value: personal.city },
+                ],
+              },
+              {
+                title: "Account & Contact",
+                items: [
                   { label: "Email", value: user?.email },
                   { label: "Phone", value: personal.phone_number || user?.phone },
-                  { label: "Status", value: attrs.status || user?.user_status },
-                  { label: "Emergency Contact", value: emergency.name },
-                  { label: "Emergency Phone", value: emergency.phone_number },
+                ],
+              },
+              {
+                title: "Emergency Contact Details",
+                items: [
+                  { label: "Name", value: emergency.name },
+                  { label: "Relationship", value: emergency.relationship },
+                  { label: "Phone Number", value: emergency.phone_number },
+                  { label: "Email", value: emergency.email },
+                  { label: "City", value: emergency.city },
                 ],
               },
               [

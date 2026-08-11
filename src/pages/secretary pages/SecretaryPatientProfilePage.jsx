@@ -115,21 +115,33 @@ export default function SecretaryPatientProfilePage() {
             badge="Secretary patient profile"
             name={name}
             patientId={patient?.id || "Not specified"}
-            topPills={[
-              { label: "Gender", value: personal.gender },
-              { label: "Blood Type", value: health.blood_type },
-            ]}
             sections={[
               {
                 icon: UserRound,
-                title: "Account & Contact",
+                title: "Patient Details",
                 items: [
                   { label: "Date of Birth", value: formatDateOnly(personal.date_of_birth) },
+                  { label: "Gender", value: personal.gender },
+                  { label: "Blood Type", value: health.blood_type },
+                  { label: "City", value: personal.city },
+                ],
+              },
+              {
+                title: "Account & Contact",
+                items: [
                   { label: "Email", value: user?.email },
                   { label: "Phone", value: personal.phone_number || user?.phone },
-                  { label: "Emergency Contact", value: emergency.name },
-                  { label: "Emergency Phone", value: emergency.phone_number },
                   { label: "Appointments", value: attrs.appointments_count ?? 0 },
+                ],
+              },
+              {
+                title: "Emergency Contact Details",
+                items: [
+                  { label: "Name", value: emergency.name },
+                  { label: "Relationship", value: emergency.relationship },
+                  { label: "Phone Number", value: emergency.phone_number },
+                  { label: "Email", value: emergency.email },
+                  { label: "City", value: emergency.city },
                 ],
               },
               [
@@ -157,7 +169,6 @@ export default function SecretaryPatientProfilePage() {
                 title: "Secretary Summary",
                 items: [
                   { label: "Wallet", value: `$${user?.wallet_balance ?? attrs.wallet_balance ?? "0.00"}` },
-                  { label: "Status", value: attrs.status || user?.user_status },
                 ],
                 columnClassName: "sm:grid-cols-2",
               },

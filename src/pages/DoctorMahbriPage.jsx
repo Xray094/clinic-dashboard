@@ -274,19 +274,32 @@ export default function DoctorPatientListPage({ spec }) {
               <PatientProfileCard
                 name={`${selectedPatientAttrs?.personal_data?.first_name ?? ""} ${selectedPatientAttrs?.personal_data?.last_name ?? ""}`.trim()}
                 patientId={selectedPatient?.id || "N/A"}
-                topPills={[
-                  {
-                    label: "Gender",
-                    value: selectedPatientAttrs?.personal_data?.gender,
-                  },
-                  {
-                    label: "Blood Type",
-                    value: selectedPatientAttrs?.health_assessment?.blood_type,
-                  },
-                ]}
                 sections={[
                   {
                     icon: UserCircle2,
+                    title: "Patient Details",
+                    items: [
+                      {
+                        label: "Date of Birth",
+                        value: selectedPatientAttrs?.personal_data?.date_of_birth
+                          ? new Date(selectedPatientAttrs.personal_data.date_of_birth).toLocaleDateString()
+                          : "N/A",
+                      },
+                      {
+                        label: "Gender",
+                        value: selectedPatientAttrs?.personal_data?.gender,
+                      },
+                      {
+                        label: "Blood Type",
+                        value: selectedPatientAttrs?.health_assessment?.blood_type,
+                      },
+                      {
+                        label: "City",
+                        value: selectedPatientAttrs?.personal_data?.city,
+                      },
+                    ],
+                  },
+                  {
                     title: "Account & Contact",
                     items: [
                       {
@@ -297,19 +310,30 @@ export default function DoctorPatientListPage({ spec }) {
                         label: "Phone",
                         value: selectedPatientAttrs?.personal_data?.phone_number || selectedPatientUser?.phone,
                       },
+                    ],
+                  },
+                  {
+                    title: "Emergency Contact Details",
+                    items: [
                       {
-                        label: "Date of Birth",
-                        value: selectedPatientAttrs?.personal_data?.date_of_birth
-                          ? new Date(selectedPatientAttrs.personal_data.date_of_birth).toLocaleDateString()
-                          : "N/A",
-                      },
-                      {
-                        label: "Emergency Contact",
+                        label: "Name",
                         value: selectedPatientAttrs?.emergency_contact?.name,
                       },
                       {
-                        label: "Emergency Contact Phone",
+                        label: "Relationship",
+                        value: selectedPatientAttrs?.emergency_contact?.relationship,
+                      },
+                      {
+                        label: "Phone Number",
                         value: selectedPatientAttrs?.emergency_contact?.phone_number,
+                      },
+                      {
+                        label: "Email",
+                        value: selectedPatientAttrs?.emergency_contact?.email,
+                      },
+                      {
+                        label: "City",
+                        value: selectedPatientAttrs?.emergency_contact?.city,
                       },
                     ],
                   },
