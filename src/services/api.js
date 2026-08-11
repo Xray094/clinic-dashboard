@@ -57,10 +57,16 @@ api.interceptors.response.use(
   },
   (error) => {
     // If the backend says the token is expired (401), we can auto-logout
-    if (error.response?.status === 401) {
-      useAuthStore.getState().logout();
-      window.location.href = "/"; // Send them back to login
+      if (error.response?.status === 401) {
+    // If we're already on a login page, we don't want to redirect to /
+    const isLoginPage = window.location.pathname.includes("login") || window.location.pathname === "/";
+    
+    useAuthStore.getState().logout();
+    
+    if (!isLoginPage) {
+      window.location.href = "/"; 
     }
+  }
 
     console.error(`%c [API Error] ${error.response?.status} !! ${error.config?.url}`, "color: #dc3545; font-weight: bold", error.response?.data);
     

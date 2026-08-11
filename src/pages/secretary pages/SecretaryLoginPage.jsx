@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
-import { z } from "zod";
+import { loginSchema } from "../../schemas/loginSchema";
 import {
   AlertCircle,
   ArrowRight,
@@ -16,32 +16,27 @@ import {
   CalendarDays,
   Headset,
 } from "lucide-react";
-import { login } from "../../services/loginService";
 import { useAuthStore } from "../../store/useAuthStore";
+import { useLogin } from "../../repos/loginRepo";
 import logoImage from "../../assets/Medics-Logo.png";
 
 const secretaryCredentials = {
   email: "secretary@test.com",
-  password: "password",
+  password: "Password12",
 };
-
-const schema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(8, "Password is required"),
-});
 
 export default function SecretaryLoginPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, user, setAuth } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
+  const { mutate: loginSecretary } = useLogin("secretary");
 
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(loginSchema),
     defaultValues: secretaryCredentials,
   });
 
@@ -57,9 +52,11 @@ export default function SecretaryLoginPage() {
   }, [isAuthenticated, navigate, user]);
 
   const handleLogin = async (payload) => {
-    const response = await login(payload, { role: "secretary" });
-    setAuth(response.data.user, response.data.token);
-    navigate("/secretary/dashboard", { replace: true });
+    loginSecretary(payload, {
+      onSuccess: () => {
+        navigate("/secretary/dashboard", { replace: true });
+      },
+    });
   };
 
   const getInputWrapperClass = (fieldName) => `

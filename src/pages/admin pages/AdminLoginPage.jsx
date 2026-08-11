@@ -2,45 +2,40 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
-import { z } from "zod";
-import { 
-  AlertCircle, 
-  Eye, 
-  EyeOff, 
-  Lock, 
-  Mail, 
-  Shield, 
-  ArrowRight, 
-  Users, 
-  Activity, 
+import { loginSchema } from "../../schemas/loginSchema";
+import {
+  AlertCircle,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  Shield,
+  ArrowRight,
+  Users,
+  Activity,
   Settings
 } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
-import { login } from "../../services/loginService";
+import { useLogin } from "../../repos/loginRepo";
 import logoImage from "../../assets/Medics-Logo.png";
 
 const adminCredentials = {
   email: "admin@test.com",
-  password: "password",
+  password: "Password12",
 };
-
-const schema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(6, "Password is required"),
-});
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, user, setAuth } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
+  const { mutate: loginAdmin } = useLogin("admin");
 
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(loginSchema),
     defaultValues: adminCredentials,
   });
 
@@ -52,9 +47,11 @@ export default function AdminLoginPage() {
   }, [isAuthenticated, navigate, user]);
 
   const handleLogin = async (payload) => {
-    const response = await login(payload, { role: "admin" });
-    setAuth(response.data.user, response.data.token);
-    navigate("/admin/dashboard", { replace: true });
+    loginAdmin(payload, {
+      onSuccess: () => {
+        navigate("/admin/dashboard", { replace: true });
+      },
+    });
   };
 
   const getInputWrapperClass = (fieldName) => `

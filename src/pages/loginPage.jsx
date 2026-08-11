@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
@@ -15,7 +15,6 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useLogin } from "../repos/loginRepo";
-import { useAuthStore } from "../store/useAuthStore";
 import { Stethoscope } from "lucide-react";
 
 export default function LoginPage() {

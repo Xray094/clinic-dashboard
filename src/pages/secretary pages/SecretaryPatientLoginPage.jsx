@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
-import { z } from "zod";
+import { loginSchema } from "../../schemas/loginSchema";
 import {
   AlertCircle,
   ArrowLeft,
@@ -20,11 +20,6 @@ import { useSecretaryLoginAsPatientMutation } from "../../repos/secretaryRepo";
 import { useAuthStore } from "../../store/useAuthStore";
 import logoImage from "../../assets/Medics-Logo.png";
 
-const schema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(8, "Password is required"),
-});
-
 const secretarySessionKey = "medics-secretary-session";
 
 export default function SecretaryPatientLoginPage() {
@@ -38,7 +33,7 @@ export default function SecretaryPatientLoginPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
 
