@@ -29,7 +29,7 @@ function playNotifySound() {
 
     oscillator.start();
     oscillator.stop(ctx.currentTime + 0.14);
-  } catch (_) {
+  } catch {
     // Ignore browser/device audio limitations.
   }
 }
@@ -56,22 +56,34 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
   const threadsQuery = useDoctorChatPatientThreadsQuery(appliedSearch);
   const sendMessageMutation = useSendPatientMessageMutation();
 
+  const threadsQueryRef = useRef(threadsQuery);
+  useEffect(() => {
+    threadsQueryRef.current = threadsQuery;
+  }, [threadsQuery]);
+
   const selectedPatientId = selectedPatient?.id;
   const messagesQuery = usePatientMessagesQuery(selectedPatientId, {
     staleTime: Infinity,
   });
+  const selectedpatientuserid = selectedPatient?.userid;
 
   const sourcePatients = threadsQuery.data || [];
 
   const sortedPatients = useMemo(() => {
     const list = [...sourcePatients];
     list.sort((a, b) => {
-      const aUnread = Number(unreadMap[a.id] ?? a.unread_count) > 0 ? 1 : 0;
-      const bUnread = Number(unreadMap[b.id] ?? b.unread_count) > 0 ? 1 : 0;
+      const aUnread = Number(unreadMap[a.id] ?? a.unread_count ?? 0);
+      const bUnread = Number(unreadMap[b.id] ?? b.unread_count ?? 0);
       if (aUnread !== bUnread) return bUnread - aUnread;
       return Number(a.id) - Number(b.id);
     });
     return list;
+  }, [sourcePatients, unreadMap]);
+
+  const totalUnreadCount = useMemo(() => {
+    return sourcePatients.reduce((sum, patient) => {
+      return sum + Number(unreadMap[patient.id] ?? patient.unread_count ?? 0);
+    }, 0);
   }, [sourcePatients, unreadMap]);
 
   const messages = messagesQuery.data?.messages || [];
@@ -84,15 +96,15 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
   const isLoadingPatients = threadsQuery.isLoading;
 
   const markAsRead = (patientId) => {
-    setUnreadMap((prev) => ({ ...prev, [patientId]: false }));
+    setUnreadMap((prev) => ({ ...prev, [patientId]: 0 }));
   };
 
-const selectPatient = (patient) => {
+  const selectPatient = (patient) => {
     setSelectedPatient(patient);
     markAsRead(patient.id);
   };
 
-const handleSearchByName = async (event) => {
+  const handleSearchByName = async (event) => {
     event.preventDefault();
     const value = searchQuery.trim();
     setAppliedSearch(value);
@@ -100,7 +112,6 @@ const handleSearchByName = async (event) => {
 
   const handleSendMessage = async () => {
     if (!selectedPatientId) return;
-
     const body = newMessage.trim();
     if (!body) return;
 
@@ -121,13 +132,12 @@ const handleSearchByName = async (event) => {
 
     try {
       const response = await sendMessageMutation.mutateAsync({
-        receiverId: Number(selectedPatientId),
+        receiverId: Number(selectedpatientuserid || selectedPatientId),
         body,
       });
 
       let sentMessage = normalizeBroadcastMessage(response);
-      
-      // Safety Fallback for normalization structural edge cases
+
       if (!sentMessage?.id && response?.data?.message?.id) {
         sentMessage = {
           id: response.data.message.id,
@@ -138,12 +148,10 @@ const handleSearchByName = async (event) => {
       }
 
       queryClient.setQueryData(queryKey, (currentThread = previousThread) => {
-        // Clear out temporary processing tags
         const cleanMessages = currentThread.messages.filter(
           (message) => !String(message.id).startsWith("temp-")
         );
 
-        // De-duplicate if Echo intercepted and appended this message before our HTTP response finalized
         const alreadyAppendedByEcho = cleanMessages.some(
           (msg) => String(msg.id) === String(sentMessage.id)
         );
@@ -160,7 +168,10 @@ const handleSearchByName = async (event) => {
           messages: cleanMessages.concat(sentMessage),
         };
       });
-    } catch (_) {
+
+      // Refetch patient list without wiping message cache
+      threadsQueryRef.current.refetch();
+    } catch {
       queryClient.setQueryData(queryKey, previousThread);
     }
   };
@@ -192,7 +203,6 @@ const handleSearchByName = async (event) => {
       echo.private(channelName).listen(".message.sent", (event) => {
         let incomingMessage = normalizeBroadcastMessage(event);
 
-        // Structural Extraction Guard: Parse nested Laravel JSON:API attributes directly if utility returns null
         if (!incomingMessage?.id && event?.message?.id) {
           incomingMessage = {
             id: event.message.id,
@@ -207,7 +217,6 @@ const handleSearchByName = async (event) => {
 
         const queryKey = ["chat-messages", patient.id];
         queryClient.setQueryData(queryKey, (currentThread = { conversationId, messages: [] }) => {
-          // Absolute Check against matching Database ID arrays
           const isDuplicate = currentThread.messages.some(
             (msg) => String(msg.id) === String(incomingMessage.id)
           );
@@ -216,13 +225,9 @@ const handleSearchByName = async (event) => {
             return currentThread;
           }
 
-          // Clean out temporary instances if the incoming websocket signature is confirmed ours
           const cleanMessages = currentThread.messages.filter((msg) => {
             const tempMatchesCurrentUser = matchesCurrentUser && String(msg.id).startsWith("temp-") && msg.body === incomingMessage.body;
-            if (tempMatchesCurrentUser) {
-              return false;
-            }
-            return true;
+            return !tempMatchesCurrentUser;
           });
 
           return {
@@ -232,30 +237,38 @@ const handleSearchByName = async (event) => {
         });
 
         seenLatestByPatientRef.current[patient.id] = incomingMessage.id;
+        threadsQueryRef.current.refetch();
       });
     };
 
     const hydrateThreads = async () => {
       const threads = await Promise.all(
         sourcePatients.map(async (patient) => {
+          // Prevent overwriting active message history if already cached
+          const cachedData = queryClient.getQueryData(["chat-messages", patient.id]);
+          if (cachedData && cachedData.messages?.length > 0) {
+            return { patient, thread: cachedData };
+          }
+
           try {
             const thread = await queryClient.fetchQuery({
               queryKey: ["chat-messages", patient.id],
-              queryFn: () => fetchMessagesForPatient(patient.id),
+              queryFn: () => fetchMessagesForPatient(patient.userid || patient.id),
               staleTime: Infinity,
             });
 
             return { patient, thread };
-          } catch (_) {
+          } catch {
             return { patient, thread: { conversationId: null, messages: [] } };
           }
-        }),
+        })
       );
 
       if (cancelled) return;
 
       threads.forEach(({ patient, thread }) => {
-        queryClient.setQueryData(["chat-messages", patient.id], thread);
+        // Merge without overwriting fresh optimistic updates
+        queryClient.setQueryData(["chat-messages", patient.id], (existing) => existing || thread);
 
         const lastMessage = thread.messages.at(-1);
         if (lastMessage?.id) {
@@ -294,7 +307,14 @@ const handleSearchByName = async (event) => {
           id: notificationId,
         };
 
-        setUnreadMap((prev) => ({ ...prev, [patient.id]: true }));
+        setUnreadMap((prev) => {
+          const currentCount = Number(prev[patient.id] ?? patient.unread_count ?? 0);
+
+          return {
+            ...prev,
+            [patient.id]: currentCount + 1,
+          };
+        });
         setNotifications((prev) => [item, ...prev.filter((entry) => entry.id !== item.id)].slice(0, 6));
         playNotifySound();
       }
@@ -302,6 +322,8 @@ const handleSearchByName = async (event) => {
       if (notification?.message_id) {
         seenLatestByPatientRef.current[patient.id] = String(notification.message_id);
       }
+
+      threadsQueryRef.current.refetch();
     });
 
     return () => {
@@ -314,7 +336,7 @@ const handleSearchByName = async (event) => {
       subscribedConversationsRef.current.forEach((channelName) => {
         echo.leave(channelName);
       });
-subscribedConversationsRef.current.clear();
+      subscribedConversationsRef.current.clear();
     };
   }, []);
 
@@ -328,6 +350,7 @@ subscribedConversationsRef.current.clear();
     sortedPatients,
     notifications,
     unreadMap,
+    totalUnreadCount,
     messages,
     searchError,
     isLoadingPatients,

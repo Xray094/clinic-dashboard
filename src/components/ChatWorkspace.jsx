@@ -87,7 +87,7 @@ const messageBottomRef = useRef(null);
           ) : (
 sortedPatients.map((patient) => {
               const isSelected = String(selectedPatient?.id) === String(patient.id);
-              const unread = Number(unreadMap[patient.id] !== undefined ? (unreadMap[patient.id] ? 1 : 0) : patient.unread_count);
+              const unread = Number(unreadMap[patient.id] ?? patient.unread_count ?? 0);
               const hasUnread = unread > 0;
               const patientName = patient.name || getPatientIdentity(patient).name;
               const lastMessage = patient.last_message || "No messages";

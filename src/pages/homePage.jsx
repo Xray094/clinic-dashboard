@@ -121,7 +121,7 @@ export default function HomePage() {
     navigate("/", { replace: true });
   };
 
-  const unreadNotificationCount = Object.values(chatWorkspace.unreadMap).filter(Boolean).length;
+  const unreadNotificationCount = chatWorkspace.totalUnreadCount;
 
   const openChatFromNotification = (patientId) => {
     const targetPatient = chatWorkspace.sortedPatients.find((patient) => String(patient.id) === String(patientId));
@@ -230,7 +230,7 @@ export default function HomePage() {
               Chat
               {unreadNotificationCount > 0 && (
                 <span className="ml-auto inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">
-                  {unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}
+                  {unreadNotificationCount}
                 </span>
               )}
             </button>
@@ -282,7 +282,7 @@ export default function HomePage() {
                     <Bell size={16} />
                     {unreadNotificationCount > 0 && (
                       <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">
-                        {unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}
+                        {unreadNotificationCount}
                       </span>
                     )}
                   </button>

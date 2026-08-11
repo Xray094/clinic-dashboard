@@ -5,6 +5,7 @@ export function normalizePatientThreadsPayload(payload) {
   const items = Array.isArray(list) ? list : [];
 
   return items.map((item) => ({
+    userid: item?.user_id,
     id: item?.patient_id ?? item?.id,
     name: item?.patient_name || item?.name || "",
     email: item?.patient_email || "",
