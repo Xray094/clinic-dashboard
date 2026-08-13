@@ -85,8 +85,12 @@ const deleteSecretaryApi = async (id) => {
   return response.data;
 };
 
-const fetchAdminPackages = async () => {
-  const response = await api.get("/packages");
+const fetchAdminPackages = async (params = {}) => {
+  const response = await api.get("/packages", {
+    params: {
+      page: params.page,
+    },
+  });
 
   return {
     data: response.data?.data ?? [],
@@ -387,10 +391,11 @@ export const useAdminDoctorScheduleQuery = (doctorId) =>
     enabled: Boolean(doctorId),
   });
 
-export const usePackageQuery = () =>
+export const usePackageQuery = (params) =>
   useQuery({
-    queryKey: ["admin", "packages"],
-    queryFn: fetchAdminPackages,
+    queryKey: ["admin", "packages", params],
+    queryFn: () => fetchAdminPackages(params),
+    placeholderData: keepPreviousData,
   });
 
 export const useSaveDoctorMutation = () => {
