@@ -23,7 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
-import { useDoctorProfile } from "../repos/doctorRepo";
+import { useDoctorProfile, useDoctorSummaryQuery } from "../repos/doctorRepo";
 import { usePatientsQuery, usePatientByIdQuery } from "../repos/patientRepo";
 import {
   usePatientXraysQuery,
@@ -31,7 +31,7 @@ import {
   useUploadXrayMutation,
   useUploadMedicalTestsMutation,
 } from "../repos/patientMediaRepo";
-import PatientProfileCard from "../components/PatientProfileCard";
+import PatientProfileCard, { formatMediaTimestamp } from "../components/PatientProfileCard";
 import { toast } from "react-toastify";
 
 // Simple child component inline declaration for context architecture safety
@@ -53,6 +53,7 @@ export default function DoctorPatientListPage({ spec }) {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [summarySearch, setSummarySearch] = useState("");
   const [theme, setTheme] = useState("dark");
   const fileInputRef = useRef(null);
 
@@ -101,6 +102,9 @@ export default function DoctorPatientListPage({ spec }) {
     null;
 
   const { data: doctorData, isLoading: doctorLoading } = useDoctorProfile(profileDoctorId);
+
+  const { data: summaryData, isLoading: summaryLoading } = useDoctorSummaryQuery(summarySearch);
+  const summaryPatients = summaryData?.data.data?.patients ?? [];
 
   // Get patients list
   const { data: patientsData, isLoading: patientsLoading } = usePatientsQuery();
@@ -226,6 +230,18 @@ export default function DoctorPatientListPage({ spec }) {
               >
                 <Users size={18} />
                 Patients
+              </button>
+
+              <button
+                onClick={() => setActiveTab("summary")}
+                className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-bold transition-all ${
+                  activeTab === "summary"
+                    ? "border-medics-primary/50 bg-medics-primary/20 text-medics-dark"
+                    : "border-medics-light/70 bg-medics-bg/30 text-medics-accent hover:border-medics-secondary/70 hover:text-medics-dark"
+                }`}
+              >
+                <FileText size={18} />
+                Summary
               </button>
 
               <button
@@ -455,6 +471,79 @@ export default function DoctorPatientListPage({ spec }) {
                     <p className="text-sm font-semibold text-medics-accent">No matched patient records found</p>
                   </div>
                 )}
+              </div>
+            </div>
+          ) : activeTab === "summary" ? (
+            <div className="space-y-4 animate-in fade-in duration-200">
+              <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-5 backdrop-blur-sm shadow-xl">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-black text-medics-dark">Summary</h3>
+                    <p className="text-sm font-medium text-medics-accent">Patients with completed visits and consultations at this doctor.</p>
+                  </div>
+                  <span className="inline-flex items-center gap-2 rounded-full bg-medics-primary/15 px-3 py-1 text-xs font-bold text-medics-accent">
+                    <FileText size={13} />
+                    {summaryPatients.length} patients
+                  </span>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/30 p-3">
+                  <div className="flex flex-1 items-center gap-2 rounded-xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2">
+                    <Search size={16} className="text-medics-accent" />
+                    <input
+                      value={summarySearch}
+                      onChange={(event) => setSummarySearch(event.target.value)}
+                      className="w-full bg-transparent text-sm font-medium text-medics-dark outline-none placeholder:text-medics-accent"
+                      placeholder="Search patient by name"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-4">
+                  {summaryLoading ? (
+                    <div className="flex items-center gap-2 text-sm font-semibold text-medics-accent">
+                      <LoaderCircle size={16} className="animate-spin" />
+                      Loading summary...
+                    </div>
+                  ) : summaryPatients.length ? (
+                    summaryPatients.map((patientEntry) => (
+                      <article key={patientEntry.patient.id} className="rounded-3xl border border-medics-light/60 bg-medics-bg/35 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">Completed patient</p>
+                            <h4 className="mt-1 text-lg font-black text-medics-dark">
+                              {patientEntry.patient.user.first_name} {patientEntry.patient.user.last_name}
+                            </h4>
+                            <p className="mt-1 text-sm text-medics-accent">{patientEntry.completed_appointments_count} completed appointments</p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/patients/${patientEntry.patient.id}`)}
+                              className="rounded-xl border border-medics-light/60 bg-medics-bg/40 px-4 py-2 text-xs font-bold text-medics-dark hover:border-medics-secondary"
+                            >
+                              Profile
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/doctors/summary/patients/${patientEntry.patient.id}/appointments`)}
+                              className="rounded-xl border border-medics-primary/40 bg-medics-primary/15 px-4 py-2 text-xs font-bold text-medics-dark hover:border-medics-secondary"
+                            >
+                              Appointments
+                            </button>
+                          </div>
+                        </div>
+                        <p className="mt-3 text-xs font-semibold text-medics-accent">
+                          Last completed: {formatMediaTimestamp(patientEntry.last_completed_at) || "N/A"}
+                        </p>
+                      </article>
+                    ))
+                  ) : (
+                    <div className="rounded-2xl border border-dashed border-medics-light/60 bg-medics-bg/25 px-4 py-6 text-sm font-semibold text-medics-accent">
+                      No patients matched the current search.
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           ) : (

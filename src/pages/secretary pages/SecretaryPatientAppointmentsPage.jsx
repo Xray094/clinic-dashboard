@@ -21,7 +21,7 @@ const specializationOptions = [
   "Geneticist",
 ];
 
-const statusOptions = ["", "pending", "confirmed", "completed", "cancelled", "no_show"];
+const statusOptions = ["", "pending", "completed", "cancelled", "no_show"];
 
 const mapStatusLabel = (status) => String(status ?? "-").replaceAll("_", " ");
 
@@ -158,7 +158,11 @@ export default function SecretaryPatientAppointmentsPage() {
                     appointmentDateTime.getTime() - Date.now() >= 2 * 60 * 60 * 1000;
 
                   return (
-                    <article key={appointment.id} className="rounded-3xl border border-medics-light/60 bg-medics-bg/30 p-5 shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl">
+                    <article
+                      key={appointment.id}
+                      onClick={() => navigate(`/secretary/patients/${patientId}/appointments/${appointment.id}`)}
+                      className="cursor-pointer rounded-3xl border border-medics-light/60 bg-medics-bg/30 p-5 shadow-lg transition-all hover:-translate-y-0.5 hover:border-medics-secondary hover:shadow-xl"
+                    >
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">Appointment</p>
@@ -176,14 +180,14 @@ export default function SecretaryPatientAppointmentsPage() {
 
                       <div className="mt-4 flex flex-wrap gap-2">
                         {paymentInvoice ? (
-                          <button type="button" onClick={() => handleDownloadInvoice(paymentInvoice.id, paymentInvoice.invoice_number)} className="inline-flex items-center gap-2 rounded-full border border-medics-light/60 bg-medics-bg/35 px-3 py-2 text-xs font-bold text-medics-dark transition-all hover:border-medics-secondary">
+                          <button type="button" onClick={(event) => { event.stopPropagation(); handleDownloadInvoice(paymentInvoice.id, paymentInvoice.invoice_number); }} className="inline-flex items-center gap-2 rounded-full border border-medics-light/60 bg-medics-bg/35 px-3 py-2 text-xs font-bold text-medics-dark transition-all hover:border-medics-secondary">
                             <Download size={12} />
                             Download invoice
                           </button>
                         ) : null}
 
                         {appointmentAttributes.status === "cancelled" && refundInvoice ? (
-                          <button type="button" onClick={() => handleDownloadInvoice(refundInvoice.id, refundInvoice.invoice_number)} className="inline-flex items-center gap-2 rounded-full border border-medics-secondary/40 bg-medics-secondary/10 px-3 py-2 text-xs font-bold text-medics-dark transition-all hover:border-medics-secondary">
+                          <button type="button" onClick={(event) => { event.stopPropagation(); handleDownloadInvoice(refundInvoice.id, refundInvoice.invoice_number); }} className="inline-flex items-center gap-2 rounded-full border border-medics-secondary/40 bg-medics-secondary/10 px-3 py-2 text-xs font-bold text-medics-dark transition-all hover:border-medics-secondary">
                             <Download size={12} />
                             Download refund invoice
                           </button>

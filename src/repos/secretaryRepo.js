@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../services/api";
 import {
   buySecretaryPatientPackage,
+  fetchSecretaryAppointmentById,
   fetchSecretaryPatientAppointments,
   fetchSecretaryPatient,
   fetchSecretaryPatients,
@@ -53,6 +54,13 @@ export const useSecretaryPatientAppointmentsQuery = (patientId, params) =>
     queryKey: ["secretary", "patient", patientId, "appointments", params],
     queryFn: () => fetchSecretaryPatientAppointments(patientId, params),
     enabled: Boolean(patientId),
+  });
+
+export const useSecretaryAppointmentByIdQuery = (appointmentId) =>
+  useQuery({
+    queryKey: ["secretary", "appointment", appointmentId],
+    queryFn: () => fetchSecretaryAppointmentById(appointmentId),
+    enabled: Boolean(appointmentId),
   });
 
 export const useSecretaryPackagesQuery = () =>

@@ -32,9 +32,11 @@ import SecretaryDashboardPage from "./pages/secretary pages/SecretaryDashboardPa
 import SecretaryPatientsPage from "./pages/secretary pages/SecretaryPatientsPage";
 import SecretaryPatientProfilePage from "./pages/secretary pages/SecretaryPatientProfilePage";
 import SecretaryPatientAppointmentsPage from "./pages/secretary pages/SecretaryPatientAppointmentsPage";
+import SecretaryAppointmentDetailsPage from "./pages/secretary pages/SecretaryAppointmentDetailsPage";
 import SecretaryPatientInvoicesPage from "./pages/secretary pages/SecretaryPatientInvoicesPage";
 import SecretaryPatientLoginPage from "./pages/secretary pages/SecretaryPatientLoginPage";
 import PatientDeskPage from "./pages/secretary pages/PatientDeskPage";
+import PatientAppointmentDetailsPage from "./pages/PatientAppointmentDetailsPage";
 import DoctorPatientListPage from "./pages/DoctorMahbriPage";
 
 function App() {
@@ -156,6 +158,10 @@ function App() {
           element={<SecretaryPatientAppointmentsPage />}
         />
         <Route
+          path="patients/:patientId/appointments/:appointmentId"
+          element={<SecretaryAppointmentDetailsPage />}
+        />
+        <Route
           path="patients/:patientId/invoices"
           element={<SecretaryPatientInvoicesPage />}
         />
@@ -165,6 +171,14 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["patient"]}>
             <PatientDeskPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/patient-desk/appointments/:appointmentId"
+        element={
+          <ProtectedRoute allowedRoles={["patient"]}>
+            <PatientAppointmentDetailsPage />
           </ProtectedRoute>
         }
       />

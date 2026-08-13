@@ -637,6 +637,7 @@ export default function PatientDeskWorkspace() {
                 appointments={appointments}
                 appointmentMeta={appointmentMeta}
                 isLoading={appointmentsLoading}
+                onOpenAppointment={(appointmentId) => navigate(`/patient-desk/appointments/${appointmentId}`)}
                 search={appointmentSearch}
                 setSearch={(value) => {
                   setAppointmentPage(1);
@@ -1313,6 +1314,7 @@ function AppointmentsTab({
   appointments,
   appointmentMeta,
   isLoading,
+  onOpenAppointment,
   search,
   setSearch,
   specialization,
@@ -1393,7 +1395,11 @@ function AppointmentsTab({
               appointmentDateTime.getTime() - Date.now() >= 2 * 60 * 60 * 1000;
 
             return (
-              <article key={appointment.id} className="rounded-3xl border border-medics-light/60 bg-medics-bg/30 p-5 shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl">
+              <article
+                key={appointment.id}
+                onClick={() => onOpenAppointment(appointment.id)}
+                className="cursor-pointer rounded-3xl border border-medics-light/60 bg-medics-bg/30 p-5 shadow-lg transition-all hover:-translate-y-0.5 hover:border-medics-secondary hover:shadow-xl"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">Appointment</p>
@@ -1413,7 +1419,7 @@ function AppointmentsTab({
                   {paymentInvoice ? (
                     <button
                       type="button"
-                      onClick={() => onDownloadInvoice(paymentInvoice.id, paymentInvoice.invoice_number)}
+                      onClick={(event) => { event.stopPropagation(); onDownloadInvoice(paymentInvoice.id, paymentInvoice.invoice_number); }}
                       className="inline-flex items-center gap-2 rounded-full border border-medics-light/60 bg-medics-bg/35 px-3 py-2 text-xs font-bold text-medics-dark transition-all hover:border-medics-secondary"
                     >
                       <Download size={12} />
@@ -1424,7 +1430,7 @@ function AppointmentsTab({
                   {appointmentAttributes.status === "cancelled" && refundInvoice ? (
                     <button
                       type="button"
-                      onClick={() => onDownloadInvoice(refundInvoice.id, refundInvoice.invoice_number)}
+                      onClick={(event) => { event.stopPropagation(); onDownloadInvoice(refundInvoice.id, refundInvoice.invoice_number); }}
                       className="inline-flex items-center gap-2 rounded-full border border-medics-secondary/40 bg-medics-secondary/10 px-3 py-2 text-xs font-bold text-medics-dark transition-all hover:border-medics-secondary"
                     >
                       <Download size={12} />
@@ -1435,7 +1441,7 @@ function AppointmentsTab({
                   {canCancelAppointment ? (
                     <button
                       type="button"
-                      onClick={() => onCancelAppointment(appointment.id)}
+                      onClick={(event) => { event.stopPropagation(); onCancelAppointment(appointment.id); }}
                       disabled={cancellingAppointmentId === appointment.id}
                       className="inline-flex items-center gap-2 rounded-full border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-700 transition-all hover:border-red-500 disabled:cursor-not-allowed disabled:opacity-60"
                     >

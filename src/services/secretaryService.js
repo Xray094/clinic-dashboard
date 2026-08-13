@@ -43,6 +43,12 @@ export const fetchSecretaryPatientAppointments = async (patientId, params = {}) 
   };
 };
 
+export const fetchSecretaryAppointmentById = async (appointmentId) => {
+  const response = await api.get(`/appointments/${appointmentId}`);
+
+  return response.data?.data ?? response.data ?? null;
+};
+
 export const saveSecretaryPatient = async (payload) => {
   const body = {
     first_name: payload.user?.first_name ?? payload.first_name,
