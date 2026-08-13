@@ -34,7 +34,7 @@ export default function AdminInvoicesPage() {
     setPatientSearch(name);
   }, [selectedPatient]);
 
-  const invoices = invoicesData?.data ?? [];
+  const invoices = (invoicesData?.data ?? []).filter((invoice) => invoice.status !== "payout_completed");
   const meta = invoicesData?.meta ?? { page: 1, totalPages: 1 };
   const patients = patientsSearch?.data?.data ?? [];
 
