@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { getMessagesByPatientId } from "../services/chatService";
 import {
   useDoctorChatPatientThreadsQuery,
   usePatientMessagesQuery,
@@ -10,7 +9,6 @@ import echo from "../services/echo";
 import {
   buildNotification,
   normalizeBroadcastMessage,
-  normalizeConversationPayload,
 } from "../utils/chatUtils";
 import { useAuthStore } from "../store/useAuthStore";
 
@@ -32,11 +30,6 @@ function playNotifySound() {
   } catch {
     // Ignore browser/device audio limitations.
   }
-}
-
-async function fetchMessagesForPatient(patientId) {
-  const response = await getMessagesByPatientId(patientId);
-  return normalizeConversationPayload(response);
 }
 
 export function useChatWorkspace({ isChatOpen = true } = {}) {
@@ -62,12 +55,19 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
   }, [threadsQuery]);
 
   const selectedPatientId = selectedPatient?.id;
-  const messagesQuery = usePatientMessagesQuery(selectedPatientId, {
-    staleTime: Infinity,
-  });
   const selectedpatientuserid = selectedPatient?.userid;
+  const activeChatId = selectedpatientuserid || selectedPatientId;
 
-  const sourcePatients = threadsQuery.data || [];
+  const messagesQuery = usePatientMessagesQuery(activeChatId, {
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+
+
+  const sourcePatients = useMemo(
+    () => threadsQuery.data || [],
+    [threadsQuery.data],
+  );
 
   const sortedPatients = useMemo(() => {
     const list = [...sourcePatients];
@@ -102,6 +102,10 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
   const selectPatient = (patient) => {
     setSelectedPatient(patient);
     markAsRead(patient.id);
+    const chatId = patient?.userid || patient?.id;
+    if (chatId) {
+      queryClient.invalidateQueries({ queryKey: ["chat-messages", chatId] });
+    }
   };
 
   const handleSearchByName = async (event) => {
@@ -111,12 +115,15 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
   };
 
   const handleSendMessage = async () => {
-    if (!selectedPatientId) return;
+    if (!activeChatId) return;
     const body = newMessage.trim();
     if (!body) return;
 
-    const queryKey = ["chat-messages", selectedPatientId];
-    const previousThread = queryClient.getQueryData(queryKey) || { conversationId: null, messages: [] };
+    const queryKey = ["chat-messages", activeChatId];
+    const previousThread = queryClient.getQueryData(queryKey) || {
+      conversationId: null,
+      messages: [],
+    };
     const tempMessage = {
       id: `temp-${Date.now()}`,
       body,
@@ -132,7 +139,7 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
 
     try {
       const response = await sendMessageMutation.mutateAsync({
-        receiverId: Number(selectedpatientuserid || selectedPatientId),
+        receiverId: Number(selectedpatientuserid),
         body,
       });
 
@@ -141,19 +148,22 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
       if (!sentMessage?.id && response?.data?.message?.id) {
         sentMessage = {
           id: response.data.message.id,
-          body: response.data.message.attributes?.body || response.data.message.body,
-          sender_user_id: response.data.message.attributes?.sender_user_id || user?.id,
+          body:
+            response.data.message.attributes?.body ||
+            response.data.message.body,
+          sender_user_id:
+            response.data.message.attributes?.sender_user_id || user?.id,
           time: response.data.message.attributes?.created_at,
         };
       }
 
       queryClient.setQueryData(queryKey, (currentThread = previousThread) => {
         const cleanMessages = currentThread.messages.filter(
-          (message) => !String(message.id).startsWith("temp-")
+          (message) => !String(message.id).startsWith("temp-"),
         );
 
         const alreadyAppendedByEcho = cleanMessages.some(
-          (msg) => String(msg.id) === String(sentMessage.id)
+          (msg) => String(msg.id) === String(sentMessage.id),
         );
 
         if (alreadyAppendedByEcho) {
@@ -164,7 +174,8 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
         }
 
         return {
-          conversationId: currentThread.conversationId ?? previousThread.conversationId,
+          conversationId:
+            currentThread.conversationId ?? previousThread.conversationId,
           messages: cleanMessages.concat(sentMessage),
         };
       });
@@ -179,112 +190,81 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
   useEffect(() => {
     if (!selectedPatientId) return;
 
-    const matchingPatient = sortedPatients.find((patient) => String(patient.id) === String(selectedPatientId));
+    const matchingPatient = sortedPatients.find(
+      (patient) => String(patient.id) === String(selectedPatientId),
+    );
     if (matchingPatient) {
       setSelectedPatient(matchingPatient);
     }
   }, [sortedPatients, selectedPatientId]);
 
   useEffect(() => {
-    if (!sourcePatients.length) return undefined;
+    const conversationId = messagesQuery.data?.conversationId;
+    if (!activeChatId || !conversationId) return undefined;
 
-    let cancelled = false;
+    const channelName = `chat.${conversationId}`;
+    if (subscribedConversationsRef.current.has(channelName)) return undefined;
 
-    const subscribeToThread = (patient, thread) => {
-      const conversationId = thread?.conversationId;
-      const channelName = conversationId ? `chat.${conversationId}` : null;
+    subscribedConversationsRef.current.add(channelName);
 
-      if (!channelName || subscribedConversationsRef.current.has(channelName)) {
-        return;
+    echo.private(channelName).listen(".message.sent", (event) => {
+      let incomingMessage = normalizeBroadcastMessage(event);
+
+      if (!incomingMessage?.id && event?.message?.id) {
+        incomingMessage = {
+          id: event.message.id,
+          body: event.message.attributes?.body || event.message.body,
+          sender_user_id: event.message.attributes?.sender_user_id,
+          time: event.message.attributes?.created_at,
+        };
       }
 
-      subscribedConversationsRef.current.add(channelName);
+      if (!incomingMessage?.id || !incomingMessage?.body) return;
+      const matchesCurrentUser =
+        currentUserId &&
+        String(incomingMessage.sender_user_id) === currentUserId;
 
-      echo.private(channelName).listen(".message.sent", (event) => {
-        let incomingMessage = normalizeBroadcastMessage(event);
+      const queryKey = ["chat-messages", activeChatId];
+      queryClient.setQueryData(
+        queryKey,
+        (currentThread = { conversationId, messages: [] }) => {
+          const cleanMessages = (currentThread?.messages || []).filter(
+            (msg) => {
+              const tempMatchesCurrentUser =
+                matchesCurrentUser &&
+                String(msg.id).startsWith("temp-") &&
+                msg.body === incomingMessage.body;
+              return !tempMatchesCurrentUser;
+            },
+          );
 
-        if (!incomingMessage?.id && event?.message?.id) {
-          incomingMessage = {
-            id: event.message.id,
-            body: event.message.attributes?.body || event.message.body,
-            sender_user_id: event.message.attributes?.sender_user_id,
-            time: event.message.attributes?.created_at,
-          };
-        }
-
-        if (!incomingMessage?.id || !incomingMessage?.body) return;
-        const matchesCurrentUser = currentUserId && String(incomingMessage.sender_user_id) === currentUserId;
-
-        const queryKey = ["chat-messages", patient.id];
-        queryClient.setQueryData(queryKey, (currentThread = { conversationId, messages: [] }) => {
-          const isDuplicate = currentThread.messages.some(
-            (msg) => String(msg.id) === String(incomingMessage.id)
+          const isDuplicate = cleanMessages.some(
+            (msg) => String(msg.id) === String(incomingMessage.id),
           );
 
           if (isDuplicate) {
             return currentThread;
           }
 
-          const cleanMessages = currentThread.messages.filter((msg) => {
-            const tempMatchesCurrentUser = matchesCurrentUser && String(msg.id).startsWith("temp-") && msg.body === incomingMessage.body;
-            return !tempMatchesCurrentUser;
-          });
-
           return {
-            conversationId: currentThread.conversationId ?? conversationId,
+            conversationId: currentThread?.conversationId ?? conversationId,
             messages: [...cleanMessages, incomingMessage],
           };
-        });
-
-        seenLatestByPatientRef.current[patient.id] = incomingMessage.id;
-        threadsQueryRef.current.refetch();
-      });
-    };
-
-    const hydrateThreads = async () => {
-      const threads = await Promise.all(
-        sourcePatients.map(async (patient) => {
-          // Prevent overwriting active message history if already cached
-          const cachedData = queryClient.getQueryData(["chat-messages", patient.id]);
-          if (cachedData && cachedData.messages?.length > 0) {
-            return { patient, thread: cachedData };
-          }
-
-          try {
-            const thread = await queryClient.fetchQuery({
-              queryKey: ["chat-messages", patient.id],
-              queryFn: () => fetchMessagesForPatient(patient.userid || patient.id),
-              staleTime: Infinity,
-            });
-
-            return { patient, thread };
-          } catch {
-            return { patient, thread: { conversationId: null, messages: [] } };
-          }
-        })
+        },
       );
 
-      if (cancelled) return;
-
-      threads.forEach(({ patient, thread }) => {
-        // Merge without overwriting fresh optimistic updates
-        queryClient.setQueryData(["chat-messages", patient.id], (existing) => existing || thread);
-
-        const lastMessage = thread.messages.at(-1);
-        if (lastMessage?.id) {
-          seenLatestByPatientRef.current[patient.id] = lastMessage.id;
-        }
-
-        subscribeToThread(patient, thread);
-      });
-    };
-
-    hydrateThreads();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [queryClient, sourcePatients, user?.id]);
+      if (selectedPatientId) {
+        seenLatestByPatientRef.current[selectedPatientId] = incomingMessage.id;
+      }
+      threadsQueryRef.current.refetch();
+    });
+  }, [
+    activeChatId,
+    selectedPatientId,
+    messagesQuery.data?.conversationId,
+    queryClient,
+    currentUserId,
+  ]);
 
   useEffect(() => {
     if (!user?.id) return undefined;
@@ -295,32 +275,46 @@ export function useChatWorkspace({ isChatOpen = true } = {}) {
       const patientId = notification?.patient_id;
       if (!patientId) return;
 
-      const patient = sourcePatients.find((entry) => String(entry.id) === String(patientId));
+      const patient = sourcePatients.find(
+        (entry) => String(entry.id) === String(patientId),
+      );
       if (!patient) return;
 
-      const isActiveThread = String(selectedPatientId) === String(patient.id) && isChatOpen;
-      const notificationId = String(notification?.message_id || notification?.conversation_id || Date.now());
+      const isActiveThread =
+        String(selectedPatientId) === String(patient.id) && isChatOpen;
+      const notificationId = String(
+        notification?.message_id || notification?.conversation_id || Date.now(),
+      );
 
       if (!isActiveThread) {
         const item = {
-          ...buildNotification(patient, notification?.body || "New message received."),
+          ...buildNotification(
+            patient,
+            notification?.body || "New message received.",
+          ),
           id: notificationId,
         };
 
         setUnreadMap((prev) => {
-          const currentCount = Number(prev[patient.id] ?? patient.unread_count ?? 0);
+          const currentCount = Number(
+            prev[patient.id] ?? patient.unread_count ?? 0,
+          );
 
           return {
             ...prev,
             [patient.id]: currentCount + 1,
           };
         });
-        setNotifications((prev) => [item, ...prev.filter((entry) => entry.id !== item.id)].slice(0, 6));
+        setNotifications((prev) =>
+          [item, ...prev.filter((entry) => entry.id !== item.id)].slice(0, 6),
+        );
         playNotifySound();
       }
 
       if (notification?.message_id) {
-        seenLatestByPatientRef.current[patient.id] = String(notification.message_id);
+        seenLatestByPatientRef.current[patient.id] = String(
+          notification.message_id,
+        );
       }
 
       threadsQueryRef.current.refetch();
