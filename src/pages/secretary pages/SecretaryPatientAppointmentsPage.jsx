@@ -23,6 +23,17 @@ const specializationOptions = [
 
 const statusOptions = ["", "pending", "completed", "cancelled", "no_show"];
 
+const appointmentStatusStyles = {
+  pending: "medics-status-pending",
+  completed: "medics-status-completed",
+  cancelled: "medics-status-canceled",
+  canceled: "medics-status-canceled",
+  no_show: "medics-status-noshow",
+  approved: "medics-status-approved",
+  declined: "medics-status-declined",
+  dropped: "medics-status-dropped",
+};
+
 const mapStatusLabel = (status) => String(status ?? "-").replaceAll("_", " ");
 
 const parseAppointmentDateTime = (appointmentDate, startTime) => {
@@ -71,7 +82,7 @@ export default function SecretaryPatientAppointmentsPage() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-linear-to-br from-medics-bg to-[#13292b] p-4 sm:p-6">
+    <main className="min-h-screen w-full bg-medics-bg p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-4 backdrop-blur-sm">
           <button
@@ -157,6 +168,8 @@ export default function SecretaryPatientAppointmentsPage() {
                     appointmentDateTime &&
                     appointmentDateTime.getTime() - Date.now() >= 2 * 60 * 60 * 1000;
 
+                  const statusClass = appointmentStatusStyles[appointmentAttributes.status] ?? "border border-medics-light/60 bg-medics-bg/35 text-medics-dark";
+
                   return (
                     <article
                       key={appointment.id}
@@ -169,7 +182,9 @@ export default function SecretaryPatientAppointmentsPage() {
                           <h3 className="mt-1 text-lg font-black text-medics-dark">{doctorUser?.first_name} {doctorUser?.last_name}</h3>
                           <p className="mt-1 text-sm font-semibold text-medics-accent">{doctorAttributes.specialization}</p>
                         </div>
-                        <span className="inline-flex rounded-full border border-medics-light/60 bg-medics-bg/35 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-medics-dark">{mapStatusLabel(appointmentAttributes.status)}</span>
+                        <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] ${statusClass}`}>
+                          {mapStatusLabel(appointmentAttributes.status)}
+                        </span>
                       </div>
 
                       <div className="mt-4 grid gap-2 text-sm font-medium text-medics-dark">
@@ -194,7 +209,7 @@ export default function SecretaryPatientAppointmentsPage() {
                         ) : null}
 
                         {canCancel ? (
-                          <span className="inline-flex items-center rounded-full border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-700">
+                          <span className="inline-flex items-center rounded-full medics-status-canceled px-3 py-2 text-xs font-bold">
                             Cancelling window still open
                           </span>
                         ) : null}

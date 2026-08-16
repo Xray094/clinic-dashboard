@@ -58,7 +58,7 @@ export default function PackageSelectionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-80 flex items-center justify-center bg-medics-dark/75 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div className="max-h-[90vh] w-full max-w-5xl overflow-hidden rounded-4xl border border-medics-light/70 bg-medics-bg shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-medics-light/50 px-5 py-4">
           <div>

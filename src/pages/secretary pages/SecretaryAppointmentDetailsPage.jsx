@@ -25,23 +25,22 @@ export default function SecretaryAppointmentDetailsPage() {
   const medicines = appointment?.relationships?.consultation?.relationships?.medicines ?? [];
 
   const getStatusClasses = (status) => {
-    if (status === "pending" || status === "confirmed") {
-      return "border-amber-400/30 bg-amber-500/10 text-amber-100";
-    }
-
-    if (status === "completed") {
-      return "border-emerald-400/30 bg-emerald-500/10 text-emerald-100";
-    }
-
-    if (status === "no_show") {
-      return "border-orange-400/30 bg-orange-500/10 text-orange-100";
-    }
-
-    return "border-red-400/30 bg-red-500/10 text-red-100";
+  const statusMap = {
+    pending: "medics-status-pending",
+    approved: "medics-status-approved",
+    completed: "medics-status-completed",
+    declined: "medics-status-declined",
+    canceled: "medics-status-canceled",
+    cancelled: "medics-status-canceled",
+    no_show: "medics-status-noshow",
+    noshow: "medics-status-noshow",
+    dropped: "medics-status-dropped",
   };
 
+  return statusMap[status] || "medics-status-pending";
+};
   return (
-    <main className="min-h-screen w-full bg-linear-to-br from-medics-bg to-[#13292b] p-4 sm:p-6">
+    <main className="min-h-screen w-full bg-white p-4 sm:p-6">
       <div className="space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-4 backdrop-blur-sm">
           <button
