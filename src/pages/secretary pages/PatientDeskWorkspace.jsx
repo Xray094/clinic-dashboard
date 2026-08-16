@@ -18,6 +18,8 @@ import {
   Ruler,
   Search,
   Stethoscope,
+  Sun,
+  Moon,
   UserCircle2,
   UserRound,
   Wallet,
@@ -235,6 +237,7 @@ export default function PatientDeskWorkspace() {
   const [appointmentSpecialization, setAppointmentSpecialization] = useState("");
   const [appointmentStatus, setAppointmentStatus] = useState("");
   const [appointmentDay, setAppointmentDay] = useState("");
+  const [theme, setTheme] = useState("dark");
 
   const accountAttributes = user?.attributes ?? {};
   const patientProfile = user?.relationships?.patient ?? null;
@@ -464,6 +467,18 @@ export default function PatientDeskWorkspace() {
     );
     setPage(1);
   };
+  const toggleTheme = () => {
+    setTheme((currentTheme) => {
+      const nextTheme = currentTheme === "dark" ? "light" : "dark";
+      localStorage.setItem("medics-theme", nextTheme);
+      if (nextTheme === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      return nextTheme;
+    });
+  };
 
   const cycleSessionPriceSort = () => {
     setSessionPriceSort((current) => (current === "none" ? "desc" : current === "desc" ? "asc" : "none"));
@@ -524,7 +539,7 @@ export default function PatientDeskWorkspace() {
   };
 
   return (
-    <main className="h-screen w-full overflow-hidden bg-linear-to-br from-medics-bg via-[#122425] to-[#183638] p-4 lg:p-6">
+    <main className="h-screen w-full overflow-hidden bg-medics-bg p-4 lg:p-6">
       <PackagePurchaseConfirmModal
         isOpen={Boolean(selectedPackageToBuy)}
         selectedPackage={selectedPackageToBuy}
@@ -543,6 +558,13 @@ export default function PatientDeskWorkspace() {
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-accent">Patient desk</p>
               <p className="text-lg font-black text-medics-dark">{patientName}</p>
             </div>
+            <button
+                onClick={toggleTheme}
+                className="p-2 rounded-xl border border-medics-light/60 bg-medics-bg/40 text-medics-dark hover:border-medics-secondary transition-all ml-5"
+                title={theme === "light" ? "Switch to Dark" : "Switch to Light"}
+              >
+                {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+              </button>
           </div>
 
           <div className="mt-4 space-y-2 rounded-3xl border border-medics-light/60 bg-medics-bg/35 p-3">
@@ -1188,7 +1210,7 @@ function PackagePurchaseConfirmModal({ isOpen, selectedPackage, patientName, onC
   };
 
   return (
-    <div className="fixed inset-0 z-80 flex items-center justify-center bg-medics-dark/75 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div className="w-full max-w-2xl rounded-4xl border border-medics-light/70 bg-medics-bg shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-medics-light/50 px-5 py-4">
           <div>
@@ -1676,16 +1698,23 @@ function Line({ label, value, icon }) {
 
 function StatusBadge({ status }) {
   const normalizedStatus = String(status ?? "unknown").toLowerCase();
+
+  const statusMap = {
+    pending: "medics-status-pending",
+    completed: "medics-status-completed",
+    cancelled: "medics-status-canceled",
+    no_show: "medics-status-noshow",
+  };
+
   const statusClass =
-    normalizedStatus === "pending"
-      ? "border-amber-400/30 bg-amber-500/10 text-amber-700"
-      : normalizedStatus === "cancelled"
-        ? "border-red-400/30 bg-red-500/10 text-red-700"
-        : "border-medics-light/60 bg-medics-bg/35 text-medics-accent";
+    statusMap[normalizedStatus] ||
+    "border-medics-light/60 bg-medics-bg/35 text-medics-accent";
 
   return (
-    <span className={`rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] ${statusClass}`}>
-      {normalizedStatus}
+    <span
+      className={`rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] ${statusClass}`}
+    >
+      {normalizedStatus.replaceAll("_", " ")}
     </span>
   );
 }
