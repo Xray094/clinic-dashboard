@@ -265,22 +265,29 @@ const deleteDoctorApi = async (id) => {
 };
 
 const savePatientApi = async (payload) => {
-  const body = {
-    first_name: payload.user?.first_name ?? payload.first_name,
-    last_name: payload.user?.last_name ?? payload.last_name,
-    email: payload.user?.email ?? payload.email,
-    phone: payload.user?.phone ?? payload.phone,
-    password: payload.user?.password ?? payload.password,
-    emergency_contact_name: payload.emergency_contact_name,
-    emergency_contact_phone: payload.emergency_contact_phone,
-    allergies: payload.allergies,
-    chronic_diseases: payload.chronic_diseases,
-    weight: payload.weight ? Number(payload.weight) : null,
-    height: payload.height ? Number(payload.height) : null,
-    gender: payload.gender,
-    blood_type: payload.blood_type,
-    date_of_birth: payload.date_of_birth || null,
-  };
+
+const body = {
+  first_name: payload.first_name,
+  last_name: payload.last_name,
+  email: payload.email,
+  phone: payload.phone ?? payload.phone_number,
+  password: payload.password,
+  date_of_birth: payload.date_of_birth || null,
+  city: payload.city,
+  gender: payload.gender,
+  emergency_contact_name: payload.emergency_contact_name,
+  emergency_contact_phone: payload.emergency_contact_phone ?? payload.emergency_contact_phone_number,
+  emergency_contact_relationship: payload.emergency_contact_relationship,
+  emergency_contact_email: payload.emergency_contact_email,
+  emergency_contact_city: payload.emergency_contact_city,
+  blood_type: payload.blood_type,
+  allergies: payload.allergies,
+  chronic_diseases: payload.chronic_diseases ?? payload.chronic_condition,
+  height: payload.height ? Number(payload.height) : null,
+  weight: payload.weight ? Number(payload.weight) : null,
+  smoking_status: payload.smoking.toLowerCase(),
+  alcohol_status: payload.alcohol.toLowerCase(),
+};
 
   if (!body.password) {
     delete body.password;
