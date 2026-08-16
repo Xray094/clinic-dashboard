@@ -58,6 +58,21 @@ const getAttributes = (resource) => resource?.attributes ?? resource ?? {};
 
 const getUser = (resource) => resource?.relationships?.user?.[0] ?? resource?.relationships?.user ?? null;
 
+//for profile
+const rootUser = (resource) => resource?.relationships?.user;
+const userAttrs = rootUser?.attributes || {};
+
+const patientRel = rootUser?.relationships?.patient;
+const patientAttrs = patientRel?.attributes || {};
+
+const personal = patientAttrs.personal_data || {};
+const emergency = patientAttrs.emergency_contact || {};
+const health = patientAttrs.health_assessment || {};
+const lifestyle = patientAttrs.life_style || {};
+const user = userAttrs;
+const name = `${userAttrs.first_name || personal.first_name || ""} ${userAttrs.last_name || personal.last_name || ""}`.trim();
+//end of profiel
+
 const formatMoney = (value) => {
   const numericValue = Number(value ?? 0);
 
@@ -1254,51 +1269,55 @@ export function ProfileTab({ patientName, patientProfile, patientProfileAttribut
           badge="Patient profile"
           name={patientName}
           patientId={patientProfile?.id ?? "Not specified"}
-          topPills={[
-            { label: "Gender", value: personal.gender },
-            { label: "Blood Type", value: health.blood_type },
-          ]}
           sections={[
-            {
-              icon: UserRound,
-              title: "Account & Contact",
-              items: [
-                { label: "Date of Birth", value: formatDateOnly(personal.date_of_birth) },
-                { label: "Email", value: accountAttributes.email },
-                { label: "Phone", value: personal.phone_number || accountAttributes.phone },
-                { label: "Emergency Contact", value: emergency.name },
-                { label: "Emergency Phone", value: emergency.phone_number },
-                { label: "Appointments", value: patientProfileAttributes?.appointments_count ?? 0 },
+              {
+                icon: UserRound,
+                title: "Patient Details",
+                items: [
+                  { label: "Date of Birth", value: formatDateOnly(personal.date_of_birth) },
+                  { label: "Gender", value: personal.gender },
+                  { label: "Blood Type", value: health.blood_type },
+                  { label: "City", value: personal.city },
+                ],
+              },
+              {
+                title: "Account & Contact",
+                items: [
+                  { label: "Email", value: accountAttributes.email },
+                  { label: "Phone", value: personal.phone_number || user?.phone },
+                ],
+              },
+              {
+                title: "Emergency Contact Details",
+                items: [
+                  { label: "Name", value: emergency.name },
+                  { label: "Relationship", value: emergency.relationship },
+                  { label: "Phone Number", value: emergency.phone_number },
+                  { label: "Email", value: emergency.email },
+                  { label: "City", value: emergency.city },
+                ],
+              },
+              [
+                {
+                  icon: HeartPulse,
+                  title: "Medical Details",
+                  items: [
+                    { label: "Allergies", value: health.allergies },
+                    { label: "Chronic Diseases", value: health.chronic_condition },
+                    { label: "Smoking History", value: lifestyle.smoking || "Not specified" },
+                    { label: "Alcohol Consumption", value: lifestyle.alcohol || "Not specified" },
+                  ],
+                },
+                {
+                  icon: Ruler,
+                  title: "Physical Stats",
+                  items: [
+                    { label: "Weight (kg)", value: health.weight },
+                    { label: "Height (cm)", value: health.height },
+                  ],
+                },
               ],
-            },
-            {
-              icon: HeartPulse,
-              title: "Medical Details",
-              items: [
-                { label: "Allergies", value: health.allergies },
-                { label: "Chronic Diseases", value: health.chronic_condition },
-                { label: "Smoking History", value: lifestyle.smoking || "Not specified" },
-                { label: "Alcohol Consumption", value: lifestyle.alcohol || "Not specified" },
-              ],
-            },
-            {
-              icon: Ruler,
-              title: "Physical Stats",
-              items: [
-                { label: "Weight (kg)", value: health.weight },
-                { label: "Height (cm)", value: health.height },
-              ],
-            },
-            {
-              icon: Package,
-              title: "Wallet Summary",
-              items: [
-                { label: "Wallet", value: `$${formatMoney(walletBalance)}` },
-                { label: "Status", value: patientProfileAttributes?.status || accountAttributes.status },
-              ],
-              columnClassName: "sm:grid-cols-2",
-            },
-          ]}
+            ]}
           notesTitle="Desk Notes"
           notes={[
             "This tab uses the authenticated patient payload from the backend.",
@@ -1328,7 +1347,7 @@ function AppointmentsTab({
   onCancelAppointment,
   cancellingAppointmentId,
 }) {
-  const appointmentStatusOptions = ["", "pending", "confirmed", "completed", "cancelled", "no_show"];
+  const appointmentStatusOptions = ["", "pending", "completed", "cancelled", "no_show"];
 
   return (
     <div className="p-4 sm:p-6">
