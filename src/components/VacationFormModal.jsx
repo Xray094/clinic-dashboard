@@ -146,7 +146,7 @@ function VacationFormModal({
                     setEndDate(nextStartDate);
                   }
                 }}
-                className="input"
+                className="input text-medics-accent"
               />
             </label>
 

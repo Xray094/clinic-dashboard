@@ -14,11 +14,11 @@ import VacationFormModal from "../../components/VacationFormModal";
 const vacationStatuses = ["pending", "approved", "declined", "completed", "dropped"];
 
 const statusStyles = {
-  pending: "border-amber-400/30 bg-amber-500/10 text-amber-100",
-  approved: "border-emerald-400/30 bg-emerald-500/10 text-emerald-100",
-  declined: "border-red-400/30 bg-red-500/10 text-red-100",
-  completed: "border-sky-400/30 bg-sky-500/10 text-sky-100",
-  dropped: "border-slate-400/30 bg-slate-500/10 text-slate-100",
+  pending: "medics-status-pending",
+  approved: "medics-status-approved",
+  declined: "medics-status-declined",
+  completed: "medics-status-completed",
+  dropped: "medics-status-dropped",
 };
 
 const getDoctorName = (vacation) => {
@@ -77,9 +77,9 @@ export default function AdminVacationsPage() {
             onClick={() => {
               setIsFormOpen(true);
             }}
-            className="inline-flex items-center gap-2 rounded-2xl border border-medics-primary/40 bg-medics-primary/15 px-4 py-3 text-sm font-bold text-medics-dark"
+           className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20"
           >
-            <CalendarPlus2 size={16} />
+            <CalendarPlus2 size={16}/>
             Create vacation
           </button>
         </div>
@@ -169,7 +169,7 @@ export default function AdminVacationsPage() {
                             <button
                               type="button"
                               onClick={() => dropVacationMutation.mutate(vacationId)}
-                              className="rounded-xl border border-slate-400/30 bg-slate-500/10 px-3 py-2 text-xs font-bold text-slate-100"
+                              className="rounded-xl border border-slate-400/30 bg-slate-500/10 px-3 py-2 text-xs font-bold text-medics-dark"
                             >
                               Drop / Cancel
                             </button>

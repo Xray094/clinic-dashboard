@@ -62,7 +62,7 @@ export default function AdminInvoicesPage() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-linear-to-br from-medics-bg to-[#13292b] ">
+    <main className="min-h-screen w-full from-medics-bg ">
       <div className="space-y-4 w-full">
         <section className="rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-6 w-full">
           <div className="mb-4">

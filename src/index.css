@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
-/* Dark mode is default; toggle to light later using :root[data-theme="light"] */
+/* ==========================================================================
+   1. Theme Variables (Dark default, Light override)
+   ========================================================================== */
 :root {
   --medics-primary: #2b6f71;
   --medics-secondary: #3b9092;
@@ -8,7 +10,37 @@
   --medics-accent: #63b4b6;
   --medics-light: #2a4e50;
   --medics-bg: #0e1a1b;
-  --medics-delete: #ffc9c9;
+  --medics-delete: #fca5a5;
+
+  /* Status Colors - Dark Theme */
+  --medics-pending-text: #fcd34d;
+  --medics-pending-bg: rgb(245 158 11 / 15%);
+  --medics-pending-border: rgb(251 191 36 / 30%);
+
+  --medics-approved-text: #6ee7b7;
+  --medics-approved-bg: rgb(16 185 129 / 15%);
+  --medics-approved-border: rgb(52 211 153 / 30%);
+
+  --medics-declined-text: #fca5a5;
+  --medics-declined-bg: rgb(239 68 68 / 15%);
+  --medics-declined-border: rgb(248 113 113 / 30%);
+
+  --medics-completed-text: #38bdf8;
+  --medics-completed-bg: rgb(14 165 233 / 15%);
+  --medics-completed-border: rgb(56 189 248 / 30%);
+
+  --medics-canceled-text: #fca5a5;
+  --medics-canceled-bg: rgb(239 68 68 / 15%);
+  --medics-canceled-border: rgb(248 113 113 / 30%);
+
+  --medics-noshow-text: #fdba74;
+  --medics-noshow-bg: rgb(249 115 22 / 15%);
+  --medics-noshow-border: rgb(251 146 60 / 30%);
+
+  --medics-dropped-text: #cbd5e1;
+  --medics-dropped-bg: rgb(100 116 139 / 15%);
+  --medics-dropped-border: rgb(148 163 184 / 30%);
+
   color-scheme: dark;
 }
 
@@ -19,12 +51,44 @@
   --medics-accent: #4ca4a6;
   --medics-light: #bfdfdf;
   --medics-bg: #eef7f7;
-  --medics-delete: #0e1a1b;
+  --medics-delete: #991b1b;
+
+  /* Status Colors - Light Theme */
+  --medics-pending-text: #92400e;
+  --medics-pending-bg: #fef3c7;
+  --medics-pending-border: #fcd34d;
+
+  --medics-approved-text: #065f46;
+  --medics-approved-bg: #d1fae5;
+  --medics-approved-border: #6ee7b7;
+
+  --medics-declined-text: #991b1b;
+  --medics-declined-bg: #fee2e2;
+  --medics-declined-border: #fca5a5;
+
+  --medics-completed-text: #075985;
+  --medics-completed-bg: #e0f2fe;
+  --medics-completed-border: #7dd3fc;
+
+  --medics-canceled-text: #991b1b;
+  --medics-canceled-bg: #fee2e2;
+  --medics-canceled-border: #fca5a5;
+
+  --medics-noshow-text: #9a3412;
+  --medics-noshow-bg: #ffedd5;
+  --medics-noshow-border: #fdba74;
+
+  --medics-dropped-text: #334155;
+  --medics-dropped-bg: #f1f5f9;
+  --medics-dropped-border: #cbd5e1;
+
   color-scheme: light;
 }
 
+/* ==========================================================================
+   2. Tailwind v4 Theme Configuration
+   ========================================================================== */
 @theme {
-  /* Branding Colors */
   --color-medics-primary: var(--medics-primary);
   --color-medics-secondary: var(--medics-secondary);
   --color-medics-dark: var(--medics-dark);
@@ -33,7 +97,6 @@
   --color-medics-bg: var(--medics-bg);
   --color-medics-delete: var(--medics-delete);
 
-  /* Custom Animations */
   --animate-fade-in-up: fade-in-up 0.6s ease-out forwards;
 
   @keyframes fade-in-up {
@@ -48,6 +111,9 @@
   }
 }
 
+/* ==========================================================================
+   3. Toastify Custom Styles
+   ========================================================================== */
 .medics-toast-container {
   width: min(92vw, 420px);
   padding: 0 0.4rem;
@@ -70,6 +136,14 @@
   backdrop-filter: blur(6px);
 }
 
+:root[data-theme="light"] .Toastify__toast.medics-toast {
+  background:
+    radial-gradient(circle at top right, rgb(76 164 166 / 12%), transparent 58%),
+    linear-gradient(135deg, rgb(255 255 255 / 97%), rgb(238 247 247 / 96%));
+  color: var(--medics-dark);
+  box-shadow: 0 12px 26px rgb(23 55 57 / 14%);
+}
+
 .Toastify__toast--error.medics-toast {
   border-color: color-mix(in srgb, #ef4444 42%, var(--medics-light) 58%);
 }
@@ -88,14 +162,17 @@
   background: linear-gradient(90deg, var(--medics-accent), var(--medics-secondary));
 }
 
+/* ==========================================================================
+   4. Form Input Controls
+   ========================================================================== */
 input.input,
 select.input,
 textarea.input {
   width: 100%;
   box-sizing: border-box;
   border-radius: 1rem;
-  border: 1px solid color-mix(in srgb, var(--medics-light) 75%, transparent);
-  background: color-mix(in srgb, var(--medics-bg) 84%, black 16%);
+  border: 1px solid color-mix(in srgb, var(--medics-light) 80%, transparent);
+  background: color-mix(in srgb, var(--medics-bg) 40%, transparent);
   padding: 0.8rem 1rem;
   color: var(--medics-dark);
   outline: none;
@@ -142,140 +219,54 @@ input.input[type="date"] {
   color-scheme: dark;
 }
 
-:root[data-theme="light"] .Toastify__toast.medics-toast {
-  background:
-    radial-gradient(circle at top right, rgb(76 164 166 / 12%), transparent 58%),
-    linear-gradient(135deg, rgb(255 255 255 / 97%), rgb(238 247 247 / 96%));
-  color: var(--medics-dark);
-  box-shadow: 0 12px 26px rgb(23 55 57 / 14%);
+/* ==========================================================================
+   5. Adaptive Status Badge Classes
+   ========================================================================== */
+.medics-status-pending {
+  color: var(--medics-pending-text);
+  background-color: var(--medics-pending-bg);
+  border: 1px solid var(--medics-pending-border);
 }
 
-input.input,
-select.input,
-textarea.input {
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 1rem;
-  /* Change border and background here */
-  border: 1px solid color-mix(in srgb, var(--medics-light) 80%, transparent);
-  background: color-mix(in srgb, var(--medics-bg) 40%, transparent);
-  padding: 0.8rem 1rem;
-  color: var(--medics-dark);
-  outline: none;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    background-color 0.2s ease;
+.medics-status-approved {
+  color: var(--medics-approved-text);
+  background-color: var(--medics-approved-bg);
+  border: 1px solid var(--medics-approved-border);
 }
 
-/* :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+.medics-status-declined {
+  color: var(--medics-declined-text);
+  background-color: var(--medics-declined-bg);
+  border: 1px solid var(--medics-declined-border);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+.medics-status-completed {
+  color: var(--medics-completed-text);
+  background-color: var(--medics-completed-bg);
+  border: 1px solid var(--medics-completed-border);
 }
 
-body {
-  margin: 0;
+.medics-status-canceled {
+  color: var(--medics-canceled-text);
+  background-color: var(--medics-canceled-bg);
+  border: 1px solid var(--medics-canceled-border);
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+.medics-status-noshow {
+  color: var(--medics-noshow-text);
+  background-color: var(--medics-noshow-bg);
+  border: 1px solid var(--medics-noshow-border);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+.medics-status-dropped {
+  color: var(--medics-dropped-text);
+  background-color: var(--medics-dropped-bg);
+  border: 1px solid var(--medics-dropped-border);
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+/* Color the native date picker calendar icon */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  /* Filters the default white/black browser icon to match #63b4b6 (--medics-accent) */
+  filter: invert(66%) sepia(21%) saturate(986%) hue-rotate(134deg) brightness(92%) contrast(88%);
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-} */

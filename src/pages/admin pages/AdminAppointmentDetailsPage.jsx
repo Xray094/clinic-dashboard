@@ -25,20 +25,20 @@ export default function AdminAppointmentDetailsPage() {
   const medicines = appointment?.relationships?.consultation?.relationships?.medicines ?? [];
 
   const getStatusClasses = (status) => {
-    if (status === "pending") {
-      return "border-amber-400/30 bg-amber-500/10 text-amber-100";
-    }
+  if (status === "pending") {
+    return "medics-status-pending";
+  }
 
-    if (status === "completed") {
-      return "border-emerald-400/30 bg-emerald-500/10 text-emerald-100";
-    }
+  if (status === "completed") {
+    return "medics-status-completed";
+  }
 
-    if (status === "no_show") {
-      return "border-orange-400/30 bg-orange-500/10 text-orange-100";
-    }
+  if (status === "no_show") {
+    return "medics-status-noshow";
+  }
 
-    return "border-red-400/30 bg-red-500/10 text-red-100";
-  };
+  return "medics-status-canceled";
+};
 
   return (
     <main className="min-h-screen w-full bg-white dark:bg-medics-bg p-4 sm:p-6">
