@@ -568,44 +568,62 @@ export default function SecretaryPatientsPage() {
                 <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-medics-secondary mb-4">Life Style</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                   <Field label="Smoking" error={errors.smoking}>
-                    <select
-                      value={form.smoking}
-                      onChange={(event) => {
-                        const nextForm = {
-                          ...form,
-                          smoking: event.target.value,
-                        };
-                        setForm(nextForm);
-                        updateFieldError("smoking", nextForm);
-                      }}
-                      className="input"
-                    >
-                      {habitOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="grid grid-cols-3 gap-2">
+                      {habitOptions.map((option) => {
+                        const isSelected =
+                          form.smoking?.toLowerCase() === option.toLowerCase();
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => {
+                              const nextForm = {
+                                ...form,
+                                smoking: option,
+                              };
+                              setForm(nextForm);
+                              updateFieldError("smoking", nextForm);
+                            }}
+                            className={`rounded-xl py-2.5 px-3 text-xs md:text-sm font-bold border transition-all ${
+                              isSelected
+                                ? "bg-linear-to-r from-medics-primary to-medics-secondary text-white border-transparent shadow-md shadow-medics-primary/20"
+                                : "bg-medics-bg/40 text-medics-dark border-medics-light/60 hover:bg-medics-light/20"
+                            }`}
+                          >
+                            {option}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </Field>
                   <Field label="Alcohol" error={errors.alcohol}>
-                    <select
-                      value={form.alcohol}
-                      onChange={(event) => {
-                        const nextForm = {
-                          ...form,
-                          alcohol: event.target.value,
-                        };
-                        setForm(nextForm);
-                        updateFieldError("alcohol", nextForm);
-                      }}
-                      className="input"
-                    >
-                      {habitOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="grid grid-cols-3 gap-2">
+                      {habitOptions.map((option) => {
+                        const isSelected =
+                          form.alcohol?.toLowerCase() === option.toLowerCase();
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => {
+                              const nextForm = {
+                                ...form,
+                                alcohol: option,
+                              };
+                              setForm(nextForm);
+                              updateFieldError("alcohol", nextForm);
+                            }}
+                            className={`rounded-xl py-2.5 px-3 text-xs md:text-sm font-bold border transition-all ${
+                              isSelected
+                                ? "bg-linear-to-r from-medics-primary to-medics-secondary text-white border-transparent shadow-md shadow-medics-primary/20"
+                                : "bg-medics-bg/40 text-medics-dark border-medics-light/60 hover:bg-medics-light/20"
+                            }`}
+                          >
+                            {option}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </Field>
                 </div>
               </div>
