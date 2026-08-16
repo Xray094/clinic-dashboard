@@ -9,27 +9,36 @@ import {
 import { usePackageQuery } from "../../repos/adminRepo";
 import { useBuyPatientPackageMutation } from "../../repos/patientRepo";
 import PackageSelectionModal from "../../components/PackageSelectionModal";
+import {
+  patientCreateSchema,
+  patientEditSchema,
+} from "../../schemas/patientcreateschema";
 
 const emptyForm = {
-  user: {
-    first_name: "",
-    last_name: "",
-    email: "",
-    phone: "",
-    password: "",
-  },
-  emergency_contact_name: "",
-  emergency_contact_phone: "",
-  allergies: "",
-  chronic_diseases: "",
-  weight: "",
-  height: "",
-  gender: "male",
-  blood_type: "A+",
+  first_name: "",
+  last_name: "",
   date_of_birth: "",
+  phone_number: "",
+  city: "",
+  gender: "male",
+  email: "",
+  password: "",
+  emergency_contact_name: "",
+  emergency_contact_relationship: "",
+  emergency_contact_phone_number: "",
+  emergency_contact_email: "",
+  emergency_contact_city: "",
+  blood_type: "A+",
+  allergies: "",
+  chronic_condition: "",
+  height: "",
+  weight: "",
+  smoking: "No",
+  alcohol: "No",
 };
 
 const bloodTypes = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
+const habitOptions = ["Yes", "No", "Occasionally"];
 
 export default function AdminPatientsPage() {
   const navigate = useNavigate();
@@ -59,6 +68,7 @@ export default function AdminPatientsPage() {
 
   const startCreate = () => {
     setSelectedPatient(null);
+    setErrors({});
     setForm(emptyForm);
     setIsFormOpen(true);
   };
@@ -66,26 +76,31 @@ export default function AdminPatientsPage() {
   const startEdit = (patient) => {
     const patientUser = getPatientUser(patient);
     const patientAttributes = getPatientAttributes(patient);
+    const emergencyContact = patientAttributes.emergency_contact ?? {};
 
     setSelectedPatient(patient);
+    setErrors({});
     setForm({
-      user: {
-        id: patientUser?.id,
-        first_name: patientUser?.first_name ?? "",
-        last_name: patientUser?.last_name ?? "",
-        email: patientUser?.email ?? "",
-        phone: patientUser?.phone ?? "",
-        password: "",
-      },
-      emergency_contact_name: patientAttributes.emergency_contact_name ?? "",
-      emergency_contact_phone: patientAttributes.emergency_contact_phone ?? "",
-      allergies: patientAttributes.allergies ?? "",
-      chronic_diseases: patientAttributes.chronic_diseases ?? "",
-      weight: patientAttributes.weight ?? "",
-      height: patientAttributes.height ?? "",
-      gender: patientAttributes.gender ?? "male",
-      blood_type: patientAttributes.blood_type ?? "A+",
+      first_name: patientUser?.first_name ?? "",
+      last_name: patientUser?.last_name ?? "",
+      email: patientUser?.email ?? "",
+      phone_number: patientUser?.phone ?? "",
+      password: "",
       date_of_birth: patientAttributes.date_of_birth ?? "",
+      city: patientAttributes.city ?? "",
+      gender: patientAttributes.gender ?? "male",
+      emergency_contact_name: emergencyContact.name ?? "",
+      emergency_contact_relationship: emergencyContact.relationship ?? "",
+      emergency_contact_phone_number: emergencyContact.phone_number ?? "",
+      emergency_contact_email: emergencyContact.email ?? "",
+      emergency_contact_city: emergencyContact.city ?? "",
+      blood_type: patientAttributes.blood_type ?? "A+",
+      allergies: patientAttributes.allergies ?? "",
+      chronic_condition: patientAttributes.chronic_diseases ?? "",
+      height: patientAttributes.height ?? "",
+      weight: patientAttributes.weight ?? "",
+      smoking: patientAttributes.smoking ?? "No",
+      alcohol: patientAttributes.alcohol ?? "No",
     });
     setIsFormOpen(true);
   };
@@ -93,6 +108,7 @@ export default function AdminPatientsPage() {
   const closeForm = () => {
     setIsFormOpen(false);
     setSelectedPatient(null);
+    setErrors({});
     setForm(emptyForm);
   };
 
@@ -117,21 +133,107 @@ export default function AdminPatientsPage() {
     closeGiftModal();
   };
 
+  const [errors, setErrors] = useState({});
+
+  const validationSchema = selectedPatient ? patientEditSchema : patientCreateSchema;
+
+  const validateForm = (nextForm, onlyField = null) => {
+    const result = validationSchema.safeParse({
+      first_name: nextForm.first_name,
+      last_name: nextForm.last_name,
+      date_of_birth: nextForm.date_of_birth,
+      phone_number: nextForm.phone_number,
+      city: nextForm.city,
+      gender: nextForm.gender,
+      email: nextForm.email,
+      password: nextForm.password,
+      emergency_contact_name: nextForm.emergency_contact_name,
+      emergency_contact_relationship: nextForm.emergency_contact_relationship,
+      emergency_contact_phone_number: nextForm.emergency_contact_phone_number,
+      emergency_contact_email: nextForm.emergency_contact_email,
+      emergency_contact_city: nextForm.emergency_contact_city,
+      blood_type: nextForm.blood_type,
+      allergies: nextForm.allergies,
+      chronic_condition: nextForm.chronic_condition,
+      height: nextForm.height === "" ? undefined : Number(nextForm.height),
+      weight: nextForm.weight === "" ? undefined : Number(nextForm.weight),
+      smoking: nextForm.smoking,
+      alcohol: nextForm.alcohol,
+    });
+
+    if (result.success) {
+      return {};
+    }
+
+    if (onlyField) {
+      const fieldIssue = result.error.issues.find(
+        (issue) => issue.path.join(".") === onlyField,
+      );
+
+      if (!fieldIssue) {
+        return {};
+      }
+
+      return { [onlyField]: fieldIssue.message };
+    }
+
+    return result.error.issues.reduce((accumulator, issue) => {
+      const fieldPath = issue.path.join(".");
+      if (!accumulator[fieldPath]) {
+        accumulator[fieldPath] = issue.message;
+      }
+      return accumulator;
+    }, {});
+  };
+
+  const updateFieldError = (fieldPath, nextForm) => {
+    const nextFieldErrors = validateForm(nextForm, fieldPath);
+
+    setErrors((current) => {
+      const updated = { ...current };
+      if (nextFieldErrors[fieldPath]) {
+        updated[fieldPath] = nextFieldErrors[fieldPath];
+      } else {
+        delete updated[fieldPath];
+      }
+      return updated;
+    });
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
+    const nextErrors = validateForm(form);
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length) {
+      return;
+    }
+
     savePatientMutation.mutate(
       {
         id: selectedPatient?.id,
-        user: form.user,
+        user: {
+          first_name: form.first_name,
+          last_name: form.last_name,
+          email: form.email,
+          phone: form.phone_number,
+          password: form.password,
+        },
         emergency_contact_name: form.emergency_contact_name,
-        emergency_contact_phone: form.emergency_contact_phone,
-        allergies: form.allergies,
-        chronic_diseases: form.chronic_diseases,
+        emergency_contact_phone: form.emergency_contact_phone_number,
+        emergency_contact_relationship: form.emergency_contact_relationship,
+        emergency_contact_email: form.emergency_contact_email,
+        emergency_contact_city: form.emergency_contact_city,
+        allergies: form.allergies.trim() || "No Allergies",
+        chronic_diseases: form.chronic_condition.trim() || "No Chronic Condition",
         weight: form.weight,
         height: form.height,
         gender: form.gender,
         blood_type: form.blood_type,
         date_of_birth: form.date_of_birth,
+        city: form.city,
+        smoking: form.smoking,
+        alcohol: form.alcohol,
       },
       { onSuccess: () => closeForm() },
     );
@@ -141,14 +243,15 @@ export default function AdminPatientsPage() {
     <>
       {isFormOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-medics-dark/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onClick={closeForm}
         >
           <div
-            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[1.75rem] border border-medics-light/60 bg-medics-bg p-5 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[1.75rem] border border-medics-light bg-medics-bg p-6 md:p-8 shadow-2xl text-medics-dark transition-all duration-200"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4">
+            {/* Header section inside form modal */}
+            <div className="flex items-start justify-between gap-4 border-b border-medics-light/30 pb-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">
                   Patient management
@@ -160,218 +263,386 @@ export default function AdminPatientsPage() {
               <button
                 type="button"
                 onClick={closeForm}
-                className="rounded-2xl border border-medics-light/60 px-3 py-2 text-sm font-bold text-medics-dark"
+                className="rounded-xl border border-medics-light bg-medics-bg/40 px-4 py-2 text-sm font-bold text-medics-dark hover:bg-medics-light/20 transition-colors"
               >
                 Close
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              <Field label="First name">
-                <input
-                  value={form.user.first_name}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, first_name: event.target.value },
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Last name">
-                <input
-                  value={form.user.last_name}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, last_name: event.target.value },
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Email">
-                <input
-                  type="email"
-                  value={form.user.email}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, email: event.target.value },
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Phone">
-                <input
-                  value={form.user.phone}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, phone: event.target.value },
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Password">
-                <input
-                  value={form.user.password}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, password: event.target.value },
-                    }))
-                  }
-                  placeholder={
-                    selectedPatient
-                      ? "Leave empty to keep current password"
-                      : "Required for login"
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Emergency contact name">
-                <input
-                  value={form.emergency_contact_name}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      emergency_contact_name: event.target.value,
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Emergency contact phone">
-                <input
-                  value={form.emergency_contact_phone}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      emergency_contact_phone: event.target.value,
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Allergies">
-                <input
-                  value={form.allergies}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      allergies: event.target.value,
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Chronic diseases">
-                <input
-                  value={form.chronic_diseases}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      chronic_diseases: event.target.value,
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Weight">
-                <input
-                  value={form.weight}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      weight: event.target.value,
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Height">
-                <input
-                  value={form.height}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      height: event.target.value,
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <Field label="Gender">
-                <select
-                  value={form.gender}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      gender: event.target.value,
-                    }))
-                  }
-                  className="input"
-                >
-                  <option value="male">male</option>
-                  <option value="female">female</option>
-                </select>
-              </Field>
-              <Field label="Blood type">
-                <select
-                  value={form.blood_type}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      blood_type: event.target.value,
-                    }))
-                  }
-                  className="input"
-                >
-                  {bloodTypes.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Date of birth">
-                <input
-                  type="date"
-                  value={form.date_of_birth}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      date_of_birth: event.target.value,
-                    }))
-                  }
-                  className="input"
-                />
-              </Field>
-              <button
-                type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20"
-              >
-                <Plus size={16} />
-                {selectedPatient ? "Update patient" : "Save patient"}
-              </button>
-              {selectedPatient && (
+            {/* Input elements wrapper grid */}
+            <form onSubmit={handleSubmit} className="mt-6 space-y-8">
+              {/* Personal Data Section */}
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-medics-secondary mb-4">Personal Data</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                  <Field label="First name" error={errors.first_name}>
+                    <input
+                      value={form.first_name}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          first_name: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("first_name", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Last name" error={errors.last_name}>
+                    <input
+                      value={form.last_name}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          last_name: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("last_name", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Date of birth" error={errors.date_of_birth}>
+                    <input
+                      type="date"
+                      value={form.date_of_birth}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          date_of_birth: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("date_of_birth", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Phone number" error={errors.phone_number}>
+                    <input
+                      value={form.phone_number}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          phone_number: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("phone_number", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="City" error={errors.city}>
+                    <input
+                      value={form.city}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          city: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("city", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Gender" error={errors.gender}>
+                    <select
+                      value={form.gender}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          gender: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("gender", nextForm);
+                      }}
+                      className="input"
+                    >
+                      <option value="male">male</option>
+                      <option value="female">female</option>
+                    </select>
+                  </Field>
+                </div>
+              </div>
+
+              {/* Account Section */}
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-medics-secondary mb-4">Account</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                  <Field label="Email" error={errors.email}>
+                    <input
+                      type="email"
+                      value={form.email}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          email: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("email", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Password" error={errors.password}>
+                    <input
+                      type="password"
+                      value={form.password}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          password: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("password", nextForm);
+                      }}
+                      placeholder={
+                        selectedPatient
+                          ? "Leave empty to keep current password"
+                          : "Required for login"
+                      }
+                      className="input"
+                    />
+                  </Field>
+                </div>
+              </div>
+
+              {/* Emergency Contact Section */}
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-medics-secondary mb-4">Emergency Contact</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                  <Field label="Name" error={errors.emergency_contact_name}>
+                    <input
+                      value={form.emergency_contact_name}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          emergency_contact_name: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("emergency_contact_name", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Relationship" error={errors.emergency_contact_relationship}>
+                    <input
+                      value={form.emergency_contact_relationship}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          emergency_contact_relationship: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("emergency_contact_relationship", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Phone number" error={errors.emergency_contact_phone_number}>
+                    <input
+                      value={form.emergency_contact_phone_number}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          emergency_contact_phone_number: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("emergency_contact_phone_number", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Email" error={errors.emergency_contact_email}>
+                    <input
+                      type="email"
+                      value={form.emergency_contact_email}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          emergency_contact_email: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("emergency_contact_email", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="City" error={errors.emergency_contact_city}>
+                    <input
+                      value={form.emergency_contact_city}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          emergency_contact_city: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("emergency_contact_city", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                </div>
+              </div>
+
+              {/* Health Assessment Section */}
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-medics-secondary mb-4">Health Assessment</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                  <Field label="Blood type" error={errors.blood_type}>
+                    <select
+                      value={form.blood_type}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          blood_type: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("blood_type", nextForm);
+                      }}
+                      className="input"
+                    >
+                      {bloodTypes.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Allergies" error={errors.allergies}>
+                    <input
+                      value={form.allergies}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          allergies: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("allergies", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Chronic condition" error={errors.chronic_condition}>
+                    <input
+                      value={form.chronic_condition}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          chronic_condition: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("chronic_condition", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Height (cm)" error={errors.height}>
+                    <input
+                      type="number"
+                      value={form.height}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          height: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("height", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                  <Field label="Weight (kg)" error={errors.weight}>
+                    <input
+                      type="number"
+                      value={form.weight}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          weight: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("weight", nextForm);
+                      }}
+                      className="input"
+                    />
+                  </Field>
+                </div>
+              </div>
+
+              {/* Life Style Section */}
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-medics-secondary mb-4">Life Style</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                  <Field label="Smoking" error={errors.smoking}>
+                    <select
+                      value={form.smoking}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          smoking: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("smoking", nextForm);
+                      }}
+                      className="input"
+                    >
+                      {habitOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Alcohol" error={errors.alcohol}>
+                    <select
+                      value={form.alcohol}
+                      onChange={(event) => {
+                        const nextForm = {
+                          ...form,
+                          alcohol: event.target.value,
+                        };
+                        setForm(nextForm);
+                        updateFieldError("alcohol", nextForm);
+                      }}
+                      className="input"
+                    >
+                      {habitOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              </div>
+
+              {/* Form Action Controls */}
+              <div className="border-t border-medics-light/30 pt-4 space-y-2">
                 <button
-                  type="button"
-                  onClick={closeForm}
-                  className="w-full rounded-2xl border border-medics-light/60 px-4 py-3 text-sm font-bold text-medics-dark"
+                  type="submit"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20 hover:opacity-95 transition-opacity"
                 >
-                  Cancel edit
+                  <Plus size={16} />
+                  {selectedPatient ? "Update patient" : "Save patient"}
                 </button>
-              )}
+                {selectedPatient && (
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    className="w-full rounded-2xl border border-medics-light/60 px-4 py-3 text-sm font-bold text-medics-dark bg-transparent hover:bg-medics-light/10 transition-colors"
+                  >
+                    Cancel edit
+                  </button>
+                )}
+              </div>
             </form>
           </div>
         </div>
       )}
 
+      {/* Main Account Listings Table Area */}
       <div className="grid gap-4">
         <PackageSelectionModal
           isOpen={Boolean(giftTargetPatient)}
@@ -486,12 +757,10 @@ export default function AdminPatientsPage() {
                       </td>
                       <td className="px-4 py-4">
                         <p className="font-semibold">
-                          {getPatientAttributes(patient)
-                            ?.emergency_contact.name || "-"}
+                          {getPatientAttributes(patient)?.emergency_contact?.name || "-"}
                         </p>
                         <p className="text-xs text-medics-accent">
-                          {getPatientAttributes(patient)
-                            ?.emergency_contact.phone_number || "-"}
+                          {getPatientAttributes(patient)?.emergency_contact?.phone_number || "-"}
                         </p>
                       </td>
                       <td className="px-4 py-4">
@@ -519,9 +788,7 @@ export default function AdminPatientsPage() {
                           <button
                             onClick={(event) => {
                               event.stopPropagation();
-                              navigate(
-                                `/admin/invoices?patient_id=${patient.id}`,
-                              );
+                              navigate(`/admin/invoices?patient_id=${patient.id}`);
                             }}
                             className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"
                           >
@@ -576,13 +843,14 @@ export default function AdminPatientsPage() {
   );
 }
 
-function Field({ label, children }) {
+function Field({ label, error, children }) {
   return (
-    <label className="block space-y-1.5">
+    <label className="block space-y-1.5 w-full">
       <span className="ml-1 text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">
         {label}
       </span>
-      {children}
+      <div className="w-full relative">{children}</div>
+      {error ? <span className="ml-1 block text-xs font-medium text-red-500">{error}</span> : null}
     </label>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Save } from "lucide-react";
+import { secretaryCreateSchema, secretaryEditSchema } from "../schemas/secretarySchema";
 import { SECRETARY_DAY_OPTIONS, parseWorkingDays, serializeWorkingDays } from "../utils/secretaryUtils";
 
 const emptyForm = {
@@ -21,6 +22,61 @@ export default function SecretaryFormModal({
   onSubmit,
 }) {
   const [form, setForm] = useState(emptyForm);
+  const [errors, setErrors] = useState({});
+
+  const validationSchema = mode === "edit" ? secretaryEditSchema : secretaryCreateSchema;
+
+  const validateForm = (nextForm, onlyField = null) => {
+    const payload = {
+      first_name: nextForm.first_name,
+      last_name: nextForm.last_name,
+      email: nextForm.email,
+      phone: nextForm.phone,
+      password: nextForm.password,
+      monthly_salary: nextForm.monthly_salary === "" ? undefined : Number(nextForm.monthly_salary),
+      work_days: nextForm.selected_days,
+    };
+
+    const result = validationSchema.safeParse(payload);
+
+    if (result.success) {
+      return {};
+    }
+
+    if (onlyField) {
+      const fieldIssue = result.error.issues.find(
+        (issue) => issue.path.join(".") === onlyField,
+      );
+
+      if (!fieldIssue) {
+        return {};
+      }
+
+      return { [onlyField]: fieldIssue.message };
+    }
+
+    return result.error.issues.reduce((accumulator, issue) => {
+      const fieldPath = issue.path.join(".");
+      if (!accumulator[fieldPath]) {
+        accumulator[fieldPath] = issue.message;
+      }
+      return accumulator;
+    }, {});
+  };
+
+  const updateFieldError = (fieldPath, nextForm) => {
+    const nextFieldErrors = validateForm(nextForm, fieldPath);
+
+    setErrors((current) => {
+      const updated = { ...current };
+      if (nextFieldErrors[fieldPath]) {
+        updated[fieldPath] = nextFieldErrors[fieldPath];
+      } else {
+        delete updated[fieldPath];
+      }
+      return updated;
+    });
+  };
 
   useEffect(() => {
     if (!isOpen) {
@@ -29,13 +85,14 @@ export default function SecretaryFormModal({
 
     if (!initialData) {
       setForm(emptyForm);
+      setErrors({});
       return;
     }
 
     const attributes = initialData.attributes ?? initialData;
     const user = initialData.relationships?.user ?? initialData.user ?? {};
 
-    setForm({
+    const nextForm = {
       first_name: user.first_name ?? "",
       last_name: user.last_name ?? "",
       email: user.email ?? "",
@@ -43,40 +100,41 @@ export default function SecretaryFormModal({
       password: "",
       monthly_salary: attributes.monthly_salary ?? "",
       selected_days: parseWorkingDays(attributes.work_days),
-    });
+    };
+
+    setForm(nextForm);
+    setErrors({});
   }, [isOpen, initialData]);
 
   const canSubmit = useMemo(() => {
-    if (!form.first_name || !form.last_name || !form.email) {
-      return false;
-    }
-
-    if (mode === "create" && !form.password) {
-      return false;
-    }
-
-    return true;
-  }, [form, mode]);
+    const nextErrors = validateForm(form);
+    return Object.keys(nextErrors).length === 0;
+  }, [form]);
 
   if (!isOpen) {
     return null;
   }
 
   const toggleDay = (dayValue) => {
-    setForm((current) => {
-      const exists = current.selected_days.includes(dayValue);
+    const nextForm = {
+      ...form,
+      selected_days: form.selected_days.includes(dayValue)
+        ? form.selected_days.filter((value) => value !== dayValue)
+        : [...form.selected_days, dayValue],
+    };
 
-      return {
-        ...current,
-        selected_days: exists
-          ? current.selected_days.filter((value) => value !== dayValue)
-          : [...current.selected_days, dayValue],
-      };
-    });
+    setForm(nextForm);
+    updateFieldError("work_days", nextForm);
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    const nextErrors = validateForm(form);
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length) {
+      return;
+    }
 
     const payload = {
       first_name: form.first_name.trim(),
@@ -106,23 +164,47 @@ export default function SecretaryFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <Field label="First name">
-            <input value={form.first_name} onChange={(event) => setForm((current) => ({ ...current, first_name: event.target.value }))} className="input" />
+          <Field label="First name" error={errors.first_name}>
+            <input value={form.first_name} onChange={(event) => {
+              const nextForm = { ...form, first_name: event.target.value };
+              setForm(nextForm);
+              updateFieldError("first_name", nextForm);
+            }} className="input" />
           </Field>
-          <Field label="Last name">
-            <input value={form.last_name} onChange={(event) => setForm((current) => ({ ...current, last_name: event.target.value }))} className="input" />
+          <Field label="Last name" error={errors.last_name}>
+            <input value={form.last_name} onChange={(event) => {
+              const nextForm = { ...form, last_name: event.target.value };
+              setForm(nextForm);
+              updateFieldError("last_name", nextForm);
+            }} className="input" />
           </Field>
-          <Field label="Email">
-            <input type="email" value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} className="input" />
+          <Field label="Email" error={errors.email}>
+            <input type="email" value={form.email} onChange={(event) => {
+              const nextForm = { ...form, email: event.target.value };
+              setForm(nextForm);
+              updateFieldError("email", nextForm);
+            }} className="input" />
           </Field>
-          <Field label="Phone">
-            <input value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))} className="input" />
+          <Field label="Phone" error={errors.phone}>
+            <input value={form.phone} onChange={(event) => {
+              const nextForm = { ...form, phone: event.target.value };
+              setForm(nextForm);
+              updateFieldError("phone", nextForm);
+            }} className="input" />
           </Field>
-          <Field label={mode === "edit" ? "Password (optional)" : "Password"}>
-            <input value={form.password} onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))} placeholder={mode === "edit" ? "Leave empty to keep current password" : "Required for login"} className="input" />
+          <Field label={mode === "edit" ? "Password (optional)" : "Password"} error={errors.password}>
+            <input value={form.password} onChange={(event) => {
+              const nextForm = { ...form, password: event.target.value };
+              setForm(nextForm);
+              updateFieldError("password", nextForm);
+            }} placeholder={mode === "edit" ? "Leave empty to keep current password" : "Required for login"} className="input" />
           </Field>
-          <Field label="Monthly pay">
-            <input type="number" min="0" step="0.01" value={form.monthly_salary} onChange={(event) => setForm((current) => ({ ...current, monthly_salary: event.target.value }))} className="input" />
+          <Field label="Monthly pay" error={errors.monthly_salary}>
+            <input type="number" min="0" step="0.01" value={form.monthly_salary} onChange={(event) => {
+              const nextForm = { ...form, monthly_salary: event.target.value };
+              setForm(nextForm);
+              updateFieldError("monthly_salary", nextForm);
+            }} className="input" />
           </Field>
 
           <div className="space-y-2">
@@ -143,6 +225,7 @@ export default function SecretaryFormModal({
                 );
               })}
             </div>
+            {errors.work_days ? <span className="ml-1 block text-xs font-medium text-red-500">{errors.work_days}</span> : null}
           </div>
 
           <button
@@ -159,11 +242,12 @@ export default function SecretaryFormModal({
   );
 }
 
-function Field({ label, children }) {
+function Field({ label, error, children }) {
   return (
     <label className="block space-y-1.5">
       <span className="ml-1 text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">{label}</span>
       {children}
+      {error ? <span className="ml-1 block text-xs font-medium text-red-500">{error}</span> : null}
     </label>
   );
 }

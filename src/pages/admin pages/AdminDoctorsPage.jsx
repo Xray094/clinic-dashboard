@@ -18,6 +18,10 @@ import {
   useDoctorsQuery,
   useSaveDoctorMutation,
 } from "../../repos/adminRepo";
+import {
+  doctorCreateSchema,
+  doctorEditSchema,
+} from "../../schemas/doctorSchema";
 
 const emptyForm = {
   user: {
@@ -73,6 +77,106 @@ export default function AdminDoctorsPage() {
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [errors, setErrors] = useState({});
+
+  const validationSchema = selectedDoctor ? doctorEditSchema : doctorCreateSchema;
+
+  const validateForm = (nextForm, onlyField = null) => {
+    const result = validationSchema.safeParse({
+      user: {
+        first_name: nextForm.user.first_name,
+        last_name: nextForm.user.last_name,
+        email: nextForm.user.email,
+        phone: nextForm.user.phone,
+        password: nextForm.user.password,
+      },
+      specialization: nextForm.specialization,
+      bio: nextForm.bio,
+      education: nextForm.education,
+      certification: nextForm.certification,
+      years_of_experience:
+        nextForm.years_of_experience === "" ? undefined : Number(nextForm.years_of_experience),
+      session_price:
+        nextForm.session_price === "" ? undefined : Number(nextForm.session_price),
+      license_number: nextForm.license_number,
+      gender: nextForm.gender,
+      photo: nextForm.photo,
+    });
+
+    if (result.success) {
+      return {};
+    }
+
+    if (onlyField) {
+      const fieldIssue = result.error.issues.find(
+        (issue) => issue.path.join(".") === onlyField,
+      );
+
+      if (!fieldIssue) {
+        return {};
+      }
+
+      if (onlyField.startsWith("user.")) {
+        const [, childField] = onlyField.split(".");
+        return { user: { [childField]: fieldIssue.message } };
+      }
+
+      return { [onlyField]: fieldIssue.message };
+    }
+
+    return result.error.issues.reduce((accumulator, issue) => {
+      const fieldPath = issue.path;
+
+      if (fieldPath[0] === "user") {
+        accumulator.user ??= {};
+        if (!accumulator.user[fieldPath[1]]) {
+          accumulator.user[fieldPath[1]] = issue.message;
+        }
+        return accumulator;
+      }
+
+      if (!accumulator[fieldPath[0]]) {
+        accumulator[fieldPath[0]] = issue.message;
+      }
+      return accumulator;
+    }, {});
+  };
+
+  const updateFieldError = (fieldPath, nextForm) => {
+    const nextFieldErrors = validateForm(nextForm, fieldPath);
+
+    setErrors((current) => {
+      const updated = {
+        ...current,
+        user: current.user ? { ...current.user } : undefined,
+      };
+
+      if (fieldPath.startsWith("user.")) {
+        const [, childField] = fieldPath.split(".");
+        if (nextFieldErrors.user?.[childField]) {
+          updated.user = {
+            ...(updated.user ?? {}),
+            [childField]: nextFieldErrors.user[childField],
+          };
+        } else if (updated.user) {
+          delete updated.user[childField];
+          if (!Object.keys(updated.user).length) {
+            delete updated.user;
+          }
+        }
+
+        return updated;
+      }
+
+      if (nextFieldErrors[fieldPath]) {
+        updated[fieldPath] = nextFieldErrors[fieldPath];
+      } else {
+        delete updated[fieldPath];
+      }
+
+      return updated;
+    });
+  };
 
   const params = {
     page,
@@ -141,6 +245,7 @@ export default function AdminDoctorsPage() {
 
   const startCreate = () => {
     setSelectedDoctor(null);
+    setErrors({});
     setForm({
       ...emptyForm,
       photo: null,
@@ -153,6 +258,7 @@ export default function AdminDoctorsPage() {
     const doctorAttributes = getDoctorAttributes(doctor);
 
     setSelectedDoctor(doctor);
+    setErrors({});
     setForm({
       user: {
         id: doctorUser?.id,
@@ -170,7 +276,7 @@ export default function AdminDoctorsPage() {
       session_price: doctorAttributes.session_price ?? "25.00",
       license_number: doctorAttributes.license_number ?? "",
       gender: doctorAttributes.gender ?? "male",
-      photo: null, // Reset photo state on edit start
+      photo: null,
     });
     setIsFormOpen(true);
   };
@@ -178,11 +284,19 @@ export default function AdminDoctorsPage() {
   const closeForm = () => {
     setIsFormOpen(false);
     setSelectedDoctor(null);
+    setErrors({});
     setForm(emptyForm);
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    const nextErrors = validateForm(form);
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length) {
+      return;
+    }
+
     saveDoctorMutation.mutate(
       {
         id: selectedDoctor?.id,
@@ -195,7 +309,7 @@ export default function AdminDoctorsPage() {
         session_price: form.session_price,
         license_number: form.license_number,
         gender: form.gender,
-        photo: form.photo, // Connected photo state to the payload object
+        photo: form.photo,
       },
       {
         onSuccess: () => {
@@ -240,64 +354,89 @@ export default function AdminDoctorsPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              <FieldGroup label="First name">
+              <FieldGroup label="First name" error={errors.user?.first_name}>
                 <input
                   value={form.user.first_name}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, first_name: event.target.value },
-                    }))
-                  }
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
+                      user: {
+                        ...form.user,
+                        first_name: event.target.value,
+                      },
+                    };
+                    setForm(nextForm);
+                    updateFieldError("user.first_name", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Last name">
+              <FieldGroup label="Last name" error={errors.user?.last_name}>
                 <input
                   value={form.user.last_name}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, last_name: event.target.value },
-                    }))
-                  }
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
+                      user: {
+                        ...form.user,
+                        last_name: event.target.value,
+                      },
+                    };
+                    setForm(nextForm);
+                    updateFieldError("user.last_name", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Email">
+              <FieldGroup label="Email" error={errors.user?.email}>
                 <input
                   type="email"
                   value={form.user.email}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, email: event.target.value },
-                    }))
-                  }
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
+                      user: {
+                        ...form.user,
+                        email: event.target.value,
+                      },
+                    };
+                    setForm(nextForm);
+                    updateFieldError("user.email", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Phone">
+              <FieldGroup label="Phone" error={errors.user?.phone}>
                 <input
                   value={form.user.phone}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, phone: event.target.value },
-                    }))
-                  }
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
+                      user: {
+                        ...form.user,
+                        phone: event.target.value,
+                      },
+                    };
+                    setForm(nextForm);
+                    updateFieldError("user.phone", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Password">
+              <FieldGroup label="Password" error={errors.user?.password}>
                 <input
                   value={form.user.password}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      user: { ...current.user, password: event.target.value },
-                    }))
-                  }
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
+                      user: {
+                        ...form.user,
+                        password: event.target.value,
+                      },
+                    };
+                    setForm(nextForm);
+                    updateFieldError("user.password", nextForm);
+                  }}
                   placeholder={
                     selectedDoctor
                       ? "Leave empty to keep current password"
@@ -306,15 +445,17 @@ export default function AdminDoctorsPage() {
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Specialization">
+              <FieldGroup label="Specialization" error={errors.specialization}>
                 <select
                   value={form.specialization}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
                       specialization: event.target.value,
-                    }))
-                  }
+                    };
+                    setForm(nextForm);
+                    updateFieldError("specialization", nextForm);
+                  }}
                   className="input"
                 >
                   {specializationOptions.map((option) => (
@@ -324,107 +465,123 @@ export default function AdminDoctorsPage() {
                   ))}
                 </select>
               </FieldGroup>
-              <FieldGroup label="Education">
+              <FieldGroup label="Education" error={errors.education}>
                 <input
                   value={form.education}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
                       education: event.target.value,
-                    }))
-                  }
+                    };
+                    setForm(nextForm);
+                    updateFieldError("education", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Certification">
+              <FieldGroup label="Certification" error={errors.certification}>
                 <input
                   value={form.certification}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
                       certification: event.target.value,
-                    }))
-                  }
+                    };
+                    setForm(nextForm);
+                    updateFieldError("certification", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Years of experience">
+              <FieldGroup label="Years of experience" error={errors.years_of_experience}>
                 <input
                   type="number"
                   min="0"
                   value={form.years_of_experience}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
                       years_of_experience: event.target.value,
-                    }))
-                  }
+                    };
+                    setForm(nextForm);
+                    updateFieldError("years_of_experience", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Session price">
+              <FieldGroup label="Session price" error={errors.session_price}>
                 <input
                   value={form.session_price}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
                       session_price: event.target.value,
-                    }))
-                  }
+                    };
+                    setForm(nextForm);
+                    updateFieldError("session_price", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="License number">
+              <FieldGroup label="License number" error={errors.license_number}>
                 <input
                   value={form.license_number}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
                       license_number: event.target.value,
-                    }))
-                  }
+                    };
+                    setForm(nextForm);
+                    updateFieldError("license_number", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Gender">
+              <FieldGroup label="Gender" error={errors.gender}>
                 <select
                   value={form.gender}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
                       gender: event.target.value,
-                    }))
-                  }
+                    };
+                    setForm(nextForm);
+                    updateFieldError("gender", nextForm);
+                  }}
                   className="input"
                 >
                   <option value="male">male</option>
                   <option value="female">female</option>
                 </select>
               </FieldGroup>
-              <FieldGroup label="Bio">
+              <FieldGroup label="Bio" error={errors.bio}>
                 <textarea
                   rows="4"
                   value={form.bio}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
                       bio: event.target.value,
-                    }))
-                  }
+                    };
+                    setForm(nextForm);
+                    updateFieldError("bio", nextForm);
+                  }}
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Doctor photo">
+              <FieldGroup label="Doctor photo" error={errors.photo}>
                 <input
                   type="file"
                   accept="image/*"
                   className="input"
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
+                  onChange={(event) => {
+                    const nextForm = {
+                      ...form,
                       photo: event.target.files?.[0] ?? null,
-                    }))
-                  }
+                    };
+                    setForm(nextForm);
+                    updateFieldError("photo", nextForm);
+                  }}
                 />
                 <p className="mt-1 text-xs font-semibold text-medics-accent">
                   {selectedDoctor
@@ -760,13 +917,14 @@ export default function AdminDoctorsPage() {
   );
 }
 
-function FieldGroup({ label, children }) {
+function FieldGroup({ label, error, children }) {
   return (
     <label className="block space-y-1.5">
       <span className="ml-1 text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">
         {label}
       </span>
       {children}
+      {error ? <span className="ml-1 block text-xs font-medium text-red-500">{error}</span> : null}
     </label>
   );
 }

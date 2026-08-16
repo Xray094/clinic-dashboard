@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, PackagePlus, PencilLine, Search, Trash2 } from "lucide-react";
 import { useDeletePackageMutation, usePackageQuery, useSavePackageMutation } from "../../repos/adminRepo";
+import { packageCreateSchema } from "../../schemas/packageSchema";
 
 const emptyForm = {
   name: "",
@@ -13,10 +14,55 @@ export default function AdminPackagesPage() {
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [isFormVisible, setIsFormVisible] = useState(false);
+  const [errors, setErrors] = useState({});
 
   const { data, isLoading } = usePackageQuery({ page: currentPage });
   const savePackageMutation = useSavePackageMutation();
   const deletePackageMutation = useDeletePackageMutation();
+
+  const validateForm = (nextForm, onlyField = null) => {
+    const result = packageCreateSchema.safeParse({
+      name: nextForm.name,
+      balance_amount: nextForm.balance_amount === "" ? undefined : Number(nextForm.balance_amount),
+    });
+
+    if (result.success) {
+      return {};
+    }
+
+    if (onlyField) {
+      const fieldIssue = result.error.issues.find(
+        (issue) => issue.path.join(".") === onlyField,
+      );
+
+      if (!fieldIssue) {
+        return {};
+      }
+
+      return { [onlyField]: fieldIssue.message };
+    }
+
+    return result.error.issues.reduce((accumulator, issue) => {
+      const fieldPath = issue.path.join(".");
+      if (!accumulator[fieldPath]) {
+        accumulator[fieldPath] = issue.message;
+      }
+      return accumulator;
+    }, {});
+  };
+
+  const updateFieldError = (fieldPath, nextForm) => {
+    const nextFieldErrors = validateForm(nextForm, fieldPath);
+    setErrors((current) => {
+      const updated = { ...current };
+      if (nextFieldErrors[fieldPath]) {
+        updated[fieldPath] = nextFieldErrors[fieldPath];
+      } else {
+        delete updated[fieldPath];
+      }
+      return updated;
+    });
+  };
 
   const meta = data?.meta ?? { page: 1, totalPages: 1, total: 0 };
   const packages = (data?.data ?? []).filter((pkg) => {
@@ -36,6 +82,7 @@ export default function AdminPackagesPage() {
 
   const startCreate = () => {
     setSelectedPackage(null);
+    setErrors({});
     setForm(emptyForm);
     setIsFormVisible(true);
   };
@@ -44,6 +91,7 @@ export default function AdminPackagesPage() {
     const packageAttributes = pkg.attributes ?? pkg;
 
     setSelectedPackage(pkg);
+    setErrors({});
     setForm({
       name: packageAttributes.name ?? "",
       balance_amount: packageAttributes.balance_amount ?? "",
@@ -54,11 +102,19 @@ export default function AdminPackagesPage() {
   const closeForm = () => {
     setIsFormVisible(false);
     setSelectedPackage(null);
+    setErrors({});
     setForm(emptyForm);
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    const nextErrors = validateForm(form);
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length) {
+      return;
+    }
+
     savePackageMutation.mutate(
       {
         id: selectedPackage?.id,
@@ -208,11 +264,28 @@ export default function AdminPackagesPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              <Field label="Name">
-                <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className="input" />
+              <Field label="Name" error={errors.name}>
+                <input
+                  value={form.name}
+                  onChange={(event) => {
+                    const nextForm = { ...form, name: event.target.value };
+                    setForm(nextForm);
+                    updateFieldError("name", nextForm);
+                  }}
+                  className="input"
+                />
               </Field>
-              <Field label="Balance amount">
-                <input value={form.balance_amount} onChange={(event) => setForm((current) => ({ ...current, balance_amount: event.target.value }))} className="input" />
+              <Field label="Balance amount" error={errors.balance_amount}>
+                <input
+                  type="number"
+                  value={form.balance_amount}
+                  onChange={(event) => {
+                    const nextForm = { ...form, balance_amount: event.target.value };
+                    setForm(nextForm);
+                    updateFieldError("balance_amount", nextForm);
+                  }}
+                  className="input"
+                />
               </Field>
               <button
                 type="submit"
@@ -232,11 +305,12 @@ export default function AdminPackagesPage() {
   );
 }
 
-function Field({ label, children }) {
+function Field({ label, error, children }) {
   return (
     <label className="block space-y-1.5">
       <span className="ml-1 text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">{label}</span>
       {children}
+      {error ? <span className="ml-1 block text-xs font-medium text-red-500">{error}</span> : null}
     </label>
   );
 }
