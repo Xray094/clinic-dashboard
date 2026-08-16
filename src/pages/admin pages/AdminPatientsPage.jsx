@@ -39,6 +39,13 @@ const emptyForm = {
 
 const bloodTypes = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
 const habitOptions = ["Yes", "No", "Occasionally"];
+const normalizeHabit = (val) => {
+  if (!val) return "No";
+  const found = habitOptions.find(
+    (opt) => opt.toLowerCase() === String(val).toLowerCase()
+  );
+  return found ?? "No";
+};
 
 export default function AdminPatientsPage() {
   const navigate = useNavigate();
@@ -86,21 +93,21 @@ export default function AdminPatientsPage() {
       email: patientUser?.email ?? "",
       phone_number: patientUser?.phone ?? "",
       password: "",
-      date_of_birth: patientAttributes.personal_data.date_of_birth ?? "",
-      city: patientAttributes.personal_data.city ?? "",
-      gender: patientAttributes.personal_data.gender ?? "male",
+      date_of_birth: patientAttributes.personal_data?.date_of_birth ?? patientAttributes.date_of_birth ?? "",
+      city: patientAttributes.personal_data?.city ?? patientAttributes.city ?? "",
+      gender: patientAttributes.personal_data?.gender ?? patientAttributes.gender ?? "male",
       emergency_contact_name: emergencyContact.name ?? "",
       emergency_contact_relationship: emergencyContact.relationship ?? "",
       emergency_contact_phone_number: emergencyContact.phone_number ?? "",
       emergency_contact_email: emergencyContact.email ?? "",
       emergency_contact_city: emergencyContact.city ?? "",
-      blood_type: patientAttributes.health_assessment.blood_type ?? "A+",
-      allergies: patientAttributes.health_assessment.allergies ?? "",
-      chronic_condition: patientAttributes.health_assessment.chronic_condition ?? "",
-      height: patientAttributes.health_assessment.height ?? "",
-      weight: patientAttributes.health_assessment.weight ?? "",
-      smoking: patientAttributes.life_style?.smoking ?? "No",
-      alcohol: patientAttributes.life_style?.alcohol ?? "No",
+      blood_type: patientAttributes.health_assessment?.blood_type ?? patientAttributes.blood_type ?? "A+",
+      allergies: patientAttributes.health_assessment?.allergies ?? patientAttributes.allergies ?? "",
+      chronic_condition: patientAttributes.health_assessment?.chronic_condition ?? patientAttributes.chronic_diseases ?? "",
+      height: patientAttributes.health_assessment?.height ?? patientAttributes.height ?? "",
+      weight: patientAttributes.health_assessment?.weight ?? patientAttributes.weight ?? "",
+      smoking: normalizeHabit(patientAttributes.life_style?.smoking ?? patientAttributes.smoking ?? patientAttributes.smoking_status),
+      alcohol: normalizeHabit(patientAttributes.life_style?.alcohol ?? patientAttributes.alcohol ?? patientAttributes.alcohol_status),
     });
     setIsFormOpen(true);
   };
@@ -201,14 +208,13 @@ export default function AdminPatientsPage() {
   };
 
   const handleSubmit = (event) => {
-    event.preventDefault();
+    event.preventDefault();  
     const nextErrors = validateForm(form);
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length) {
       return;
     }
-    console.log("Submitting form:", form);
     savePatientMutation.mutate(
       {
         id: selectedPatient?.id, 
@@ -230,7 +236,7 @@ export default function AdminPatientsPage() {
         blood_type: form.blood_type,
         date_of_birth: form.date_of_birth,
         city: form.city,
-        smoking: form.smoking.toLowerCase(),
+        smoking: form.smoking,
         alcohol: form.alcohol,
       },
       { onSuccess: () => closeForm() },

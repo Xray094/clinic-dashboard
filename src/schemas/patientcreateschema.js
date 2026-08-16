@@ -9,7 +9,6 @@ const requiredNumber = (label, maxValue = Number.POSITIVE_INFINITY) =>
       if (value === "" || value === null || value === undefined) {
         return undefined;
       }
-
       const parsed = Number(value);
       return Number.isNaN(parsed) ? Number.NaN : parsed;
     },
@@ -18,6 +17,20 @@ const requiredNumber = (label, maxValue = Number.POSITIVE_INFINITY) =>
       z.undefined().refine(() => false, { message: `${label} is required` }),
     ]),
   );
+
+const habitSchema = z.preprocess(
+  (val) => {
+    if (val === "" || val === null || val === undefined) return "No";
+    const str = String(val).trim().toLowerCase();
+    if (str === "yes") return "Yes";
+    if (str === "occasionally") return "Occasionally";
+    if (str === "no") return "No";
+    return val;
+  },
+  z.enum(["Yes", "No", "Occasionally"], {
+    errorMap: () => ({ message: "Must be Yes, No, or Occasionally" }),
+  })
+);
 
 const passwordSchema = z
   .string()
@@ -83,16 +96,11 @@ const patientBaseSchema = z.object({
   chronic_condition: z.string().trim().optional().or(z.literal("")),
   height: requiredNumber("Height", 300),
   weight: requiredNumber("Weight", 500),
-  smoking: z.enum(["Yes", "No", "Occasionally"], {
-    errorMap: () => ({ message: "Smoking must be Yes, No, or Occasionally" }),
-  }),
-  alcohol: z.enum(["Yes", "No", "Occasionally"], {
-    errorMap: () => ({ message: "Alcohol must be Yes, No, or Occasionally" }),
-  }),
+  smoking: habitSchema,
+  alcohol: habitSchema,
 });
 
 export const patientCreateSchema = patientBaseSchema;
-
 export const patientEditSchema = patientBaseSchema.extend({
   password: z
     .string()

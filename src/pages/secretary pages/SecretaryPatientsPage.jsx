@@ -34,6 +34,13 @@ const emptyForm = {
 
 const bloodTypes = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
 const habitOptions = ["Yes", "No", "Occasionally"];
+const normalizeHabit = (val) => {
+  if (!val) return "No";
+  const found = habitOptions.find(
+    (opt) => opt.toLowerCase() === String(val).toLowerCase()
+  );
+  return found ?? "No";
+};
 
 export default function SecretaryPatientsPage() {
   const navigate = useNavigate();
@@ -142,21 +149,21 @@ export default function SecretaryPatientsPage() {
       email: patientUser?.email ?? "",
       phone_number: patientUser?.phone ?? "",
       password: "",
-      date_of_birth: patientAttributes.date_of_birth ?? "",
-      city: patientAttributes.city ?? "",
-      gender: patientAttributes.gender ?? "male",
+      date_of_birth: patientAttributes.date_of_birth ?? patientAttributes.personal_data?.date_of_birth ?? "",
+      city: patientAttributes.city ?? patientAttributes.personal_data?.city ?? "",
+      gender: patientAttributes.gender ?? patientAttributes.personal_data?.gender ?? "male",
       emergency_contact_name: emergencyContact.name ?? "",
       emergency_contact_relationship: emergencyContact.relationship ?? "",
       emergency_contact_phone_number: emergencyContact.phone_number ?? "",
       emergency_contact_email: emergencyContact.email ?? "",
       emergency_contact_city: emergencyContact.city ?? "",
-      blood_type: patientAttributes.blood_type ?? "A+",
-      allergies: patientAttributes.allergies ?? "",
-      chronic_condition: patientAttributes.chronic_diseases ?? "",
-      height: patientAttributes.height ?? "",
-      weight: patientAttributes.weight ?? "",
-      smoking: patientAttributes.smoking ?? "No",
-      alcohol: patientAttributes.alcohol ?? "No",
+      blood_type: patientAttributes.blood_type ?? patientAttributes.health_assessment?.blood_type ?? "A+",
+      allergies: patientAttributes.allergies ?? patientAttributes.health_assessment?.allergies ?? "",
+      chronic_condition: patientAttributes.chronic_diseases ?? patientAttributes.health_assessment?.chronic_condition ?? "",
+      height: patientAttributes.height ?? patientAttributes.health_assessment?.height ?? "",
+      weight: patientAttributes.weight ?? patientAttributes.health_assessment?.weight ?? "",
+      smoking: normalizeHabit(patientAttributes.smoking ?? patientAttributes.smoking_status ?? patientAttributes.life_style?.smoking),
+      alcohol: normalizeHabit(patientAttributes.alcohol ?? patientAttributes.alcohol_status ?? patientAttributes.life_style?.alcohol),
     });
     setIsFormOpen(true);
   };
