@@ -139,7 +139,9 @@ export default function HomePage() {
   };
 
   const openPatientProfile = (patientId) => {
-    navigate(`/patients/${patientId}`, { state: { fromSummary: true } });
+    navigate(`/patients/${patientId}`, {
+      state: { fromSummary: true, openSummary: true, backTo: location.pathname },
+    });
   };
 
   const openPatientAppointments = (patientId) => {
@@ -317,7 +319,7 @@ export default function HomePage() {
                   )}
                 </div>
                 <button
-                  onClick={() => navigate("/doctors/profile")}
+                  onClick={() => navigate("/doctors/profile", { state: { backTo: location.pathname, openSummary: activeTab === "summary" } })}
                   className="inline-flex items-center gap-2 rounded-xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary"
                 >
                   <UserCircle2 size={18} />

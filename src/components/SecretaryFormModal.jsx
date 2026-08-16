@@ -200,7 +200,7 @@ export default function SecretaryFormModal({
             }} placeholder={mode === "edit" ? "Leave empty to keep current password" : "Required for login"} className="input" />
           </Field>
           <Field label="Monthly pay" error={errors.monthly_salary}>
-            <input type="number" min="0" step="0.01" value={form.monthly_salary} onChange={(event) => {
+            <input type="number" min="0" value={form.monthly_salary} onChange={(event) => {
               const nextForm = { ...form, monthly_salary: event.target.value };
               setForm(nextForm);
               updateFieldError("monthly_salary", nextForm);

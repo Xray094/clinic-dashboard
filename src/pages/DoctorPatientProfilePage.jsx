@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, HeartPulse, LoaderCircle, Ruler, UserRound } from "lucide-react";
 import PatientProfileCard from "../components/PatientProfileCard";
 import { usePatientByIdQuery } from "../repos/patientRepo";
@@ -7,32 +7,51 @@ import { formatDateOnly, getPatientIdentity } from "../utils/patientUtils";
 
 export default function DoctorPatientProfilePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { patientId } = useParams();
-  
-  const { data: patient, isLoading, isError, error } = usePatientByIdQuery(patientId);
 
+  const handleBack = () => {
+    if (location.state?.backTo) {
+      navigate(location.state.backTo, {
+        replace: true,
+        state: {
+          openSummary: location.state.openSummary,
+          openChat: location.state.openChat,
+        },
+      });
+    } else if (location.state?.openSummary || location.state?.fromSummary) {
+      navigate("/doctors/dashboard", { replace: true, state: { openSummary: true } });
+    } else if (location.state?.openChat || location.state?.fromChat) {
+      navigate("/doctors/dashboard", { replace: true, state: { openChat: true } });
+    } else {
+      if (window.history.length > 2) {
+        navigate(-1);
+      } else {
+        navigate("/doctors/dashboard");
+      }
+    }
+  };
+
+  const { data: patient, isLoading, isError, error } = usePatientByIdQuery(patientId);
   const patientIdentity = useMemo(() => getPatientIdentity(patient), [patient]);
   const { name, user } = patientIdentity;
-
   const attrs = patient?.attributes || {};
   const personal = attrs.personal_data || {};
   const emergency = attrs.emergency_contact || {};
   const health = attrs.health_assessment || {};
   const lifestyle = attrs.life_style || {};
-
   return (
     <main className="min-h-screen w-full bg-medics-bg p-4 sm:p-6">
       <div className="mx-auto max-w-6xl space-y-4">
         <header className="flex items-center justify-between rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-4 backdrop-blur-sm">
           <button
-            onClick={() => navigate("/doctors/dashboard", { state: { openChat: true } })}
+            onClick={handleBack}
             className="inline-flex items-center gap-2 rounded-xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary"
           >
             <ArrowLeft size={16} />
             Back
           </button>
         </header>
-
         {isLoading ? (
           <section className="grid min-h-80 place-items-center rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-6 text-medics-accent">
             <div className="inline-flex items-center gap-2 text-sm font-semibold">

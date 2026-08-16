@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   UserCircle2,
   LoaderCircle,
@@ -48,6 +48,7 @@ function InfoRow({ icon, label, value }) {
 }
 
 export default function DoctorPatientListPage({ spec }) {
+  const location = useLocation();
   const [activeTab, setActiveTab] = useState("patients");
   const [selectedPatientId, setSelectedPatientId] = useState(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -432,7 +433,7 @@ export default function DoctorPatientListPage({ spec }) {
                       return (
                         <article
                           key={patient.id}
-                          className="group flex flex-col gap-3 rounded-xl border border-medics-light/40 bg-medics-bg/30 p-4 transition-all hover:border-medics-secondary md:flex-row md:items-center md:justify-between shadow-xs"
+                          className="group flex flex-col gap-3 rounded-xl border border-medics-light/40 bg-medics-bg/30 p-4 transition-all  md:flex-row md:items-center md:justify-between shadow-xs"
                         >
                           <div className="flex items-center gap-3">
                             <div className="grid h-12 w-12 place-items-center rounded-xl bg-medics-primary/15 text-medics-accent">
@@ -519,14 +520,14 @@ export default function DoctorPatientListPage({ spec }) {
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
-                              onClick={() => navigate(`/patients/${patientEntry.patient.id}`)}
+                              onClick={() => navigate(`/patients/${patientEntry.patient.id}`, { state: { fromMahbri: true, openSummary: true, backTo: location.pathname } })}
                               className="rounded-xl border border-medics-light/60 bg-medics-bg/40 px-4 py-2 text-xs font-bold text-medics-dark hover:border-medics-secondary"
                             >
                               Profile
                             </button>
                             <button
                               type="button"
-                              onClick={() => navigate(`/doctors/summary/patients/${patientEntry.patient.id}/appointments`)}
+                              onClick={() => navigate(`/doctors/summary/patients/${patientEntry.patient.id}/appointments`, { state: { fromMahbri: true, backTo: location.pathname } })}
                               className="rounded-xl border border-medics-primary/40 bg-medics-primary/15 px-4 py-2 text-xs font-bold text-medics-dark hover:border-medics-secondary"
                             >
                               Appointments

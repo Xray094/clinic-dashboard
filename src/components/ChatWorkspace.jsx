@@ -142,7 +142,7 @@ sortedPatients.map((patient) => {
           <div className="flex h-full min-h-0 flex-col">
             <header className="mb-3 flex items-center justify-between rounded-xl border border-medics-light/60 bg-medics-bg/30 px-3 py-2">
               <button
-                onClick={() => navigate(`/patients/${selectedPatient.id}`)}
+                onClick={() => navigate(`/patients/${selectedPatient.id}`, { state: { fromChat: true, openChat: true, backTo: "/doctors/dashboard" } })}
                 className="rounded-lg border border-medics-light/60 px-3 py-1 text-xs font-bold text-medics-dark transition-colors hover:border-medics-secondary"
               >
                 Profile
