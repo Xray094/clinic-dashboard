@@ -363,10 +363,6 @@ export default function HomePage() {
                   <article className="rounded-2xl border border-medics-light/60 bg-medics-bg/20 p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-lg font-black text-medics-dark">Next Appointment</h3>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-medics-primary/15 px-3 py-1 text-xs font-bold text-medics-accent">
-                        <Sparkles size={13} />
-                        Upcoming
-                      </span>
                     </div>
 
                     {nextAppointment ? (

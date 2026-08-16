@@ -25,9 +25,9 @@
   --medics-declined-bg: rgb(239 68 68 / 15%);
   --medics-declined-border: rgb(248 113 113 / 30%);
 
-  --medics-completed-text: #38bdf8;
-  --medics-completed-bg: rgb(14 165 233 / 15%);
-  --medics-completed-border: rgb(56 189 248 / 30%);
+  --medics-completed-text: #6ee7b7;
+  --medics-completed-bg: rgb(16 185 129 / 15%);
+  --medics-completed-border: rgb(52 211 153 / 30%);
 
   --medics-canceled-text: #fca5a5;
   --medics-canceled-bg: rgb(239 68 68 / 15%);
@@ -66,9 +66,9 @@
   --medics-declined-bg: #fee2e2;
   --medics-declined-border: #fca5a5;
 
-  --medics-completed-text: #075985;
-  --medics-completed-bg: #e0f2fe;
-  --medics-completed-border: #7dd3fc;
+  --medics-completed-text: #065f46;
+  --medics-completed-bg: #d1fae5;
+  --medics-completed-border: #6ee7b7;
 
   --medics-canceled-text: #991b1b;
   --medics-canceled-bg: #fee2e2;

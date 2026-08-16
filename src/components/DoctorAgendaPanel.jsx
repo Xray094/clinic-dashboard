@@ -4,10 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { useCancelAppointmentMutation, useMarkAppointmentNoShowMutation } from "../repos/doctorRepo";
 
 const appointmentLabelClass = {
-  pending: "border-amber-400/30 bg-amber-500/10 text-amber-100",
-  completed: "border-emerald-400/30 bg-emerald-500/10 text-emerald-100",
-  cancelled: "border-red-400/30 bg-red-500/10 text-red-100",
-  no_show: "border-rose-400/30 bg-rose-500/10 text-rose-100",
+  pending: "medics-status-pending",
+  completed: "medics-status-completed",
+  cancelled: "medics-status-canceled",
+  no_show: "medics-status-noshow",
 };
 
 export default function DoctorAgendaPanel({
@@ -122,7 +122,7 @@ export default function DoctorAgendaPanel({
                               markNoShowMutation.mutate(appointmentItem.appointment_id);
                             }}
                             disabled={markNoShowMutation.isPending}
-                            className="inline-flex items-center gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-xs sm:text-sm font-bold text-rose-100 transition-colors hover:border-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="inline-flex items-center gap-2 rounded-xl medics-status-noshow px-4 py-2 text-xs sm:text-sm font-bold transition-colors hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             Mark no show
                           </button>
@@ -152,7 +152,7 @@ export default function DoctorAgendaPanel({
                                   });
                                 }}
                                 disabled={cancelMutation.isPending}
-                                className="inline-flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs sm:text-sm font-bold text-red-100 transition-colors hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-60"
+                               className="inline-flex items-center gap-2 rounded-xl medics-status-canceled px-4 py-2 text-xs sm:text-sm font-bold transition-colors hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 Cancel
                               </button>
@@ -165,7 +165,7 @@ export default function DoctorAgendaPanel({
                               e.stopPropagation();
                               navigate(`/doctors/appointments/${appointmentItem.appointment_id}/consultation`);
                             }}
-                            className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs sm:text-sm font-bold text-emerald-100 transition-colors hover:border-emerald-300 ml-auto"
+                            className="inline-flex items-center gap-2 rounded-xl medics-status-completed px-4 py-2 text-xs sm:text-sm font-bold transition-colors hover:opacity-80 ml-auto"
                           >
                             Go To Consulation Page
                           </button>

@@ -157,7 +157,7 @@ export default function DoctorConsultationPage() {
   }
 
   return (
-    <main className="min-h-screen w-full bg-linear-to-br from-medics-bg via-[#122425] to-[#183638] p-4 sm:p-6">
+    <main className="min-h-screen w-full bg-medics-bg p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-5">
         
         {/* Header section */}
@@ -239,7 +239,7 @@ export default function DoctorConsultationPage() {
                       <button
                         type="button"
                         onClick={() => remove(index)}
-                        className="inline-flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-100"
+                        className="inline-flex items-center gap-2 rounded-xl border border-medics-delete/30 bg-medics-delete/10 px-3 py-2 text-xs font-bold text-medics-delete"
                       >
                         <Trash2 size={14} />
                         Remove

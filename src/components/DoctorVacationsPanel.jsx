@@ -6,13 +6,12 @@ import { useDoctorVacationsQuery, useStoreDoctorVacationMutation } from "../repo
 import VacationFormModal from "./VacationFormModal";
 
 const statusStyles = {
-  pending: "border-amber-400/30 bg-amber-500/10 text-amber-100",
-  approved: "border-emerald-400/30 bg-emerald-500/10 text-emerald-100",
-  declined: "border-red-400/30 bg-red-500/10 text-red-100",
-  completed: "border-sky-400/30 bg-sky-500/10 text-sky-100",
-  dropped: "border-slate-400/30 bg-slate-500/10 text-slate-100",
+  pending: "medics-status-pending",
+  approved: "medics-status-approved",
+  declined: "medics-status-declined",
+  completed: "medics-status-completed",
+  dropped: "medics-status-dropped",
 };
-
 export default function DoctorVacationsPanel() {
   const { user } = useAuthStore();
   const doctorId = user?.relationships?.doctor?.id ?? user?.relationships?.doctor?.attributes?.id ?? user?.doctor_id ?? null;
