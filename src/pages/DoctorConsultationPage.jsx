@@ -46,6 +46,16 @@ const blankMedicine = {
 const inputClassName =
   "w-full rounded-2xl border border-medics-light/60 bg-medics-bg/40 px-4 py-3 text-sm font-medium text-medics-dark outline-none transition-colors placeholder:text-medics-accent/70 focus:border-medics-secondary";
 
+const getTodayDateString = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
 export default function DoctorConsultationPage() {
   const navigate = useNavigate();
   const { appointmentId } = useParams();
@@ -198,7 +208,7 @@ export default function DoctorConsultationPage() {
                 <textarea {...register("diagnosis")} rows="4" className={`${inputClassName} min-h-28`} placeholder="Diagnosis notes" />
               </Field>
               <Field label="Next visit date" error={errors.next_visit_date?.message}>
-                <input {...register("next_visit_date")} type="date" className={inputClassName} />
+                <input {...register("next_visit_date")} type="date" min={getTodayDateString()} className={inputClassName} />
               </Field>
             </div>
           </section>
