@@ -141,7 +141,7 @@ export default function AdminSecretariesPage() {
                       <td className="px-4 py-4">
                         <div className="flex gap-2">
                           <button onClick={(event) => { event.stopPropagation(); openEdit(secretary); }} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><PencilLine size={14} />Edit</button>
-                          <button onClick={(event) => { event.stopPropagation(); handleDelete(secretary.id); }} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-200"><Trash2 size={14} />Delete</button>
+                          <button onClick={(event) => { event.stopPropagation(); handleDelete(secretary.id); }} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-medics-delete"><Trash2 size={14} />Delete</button>
                         </div>
                       </td>
                     </tr>

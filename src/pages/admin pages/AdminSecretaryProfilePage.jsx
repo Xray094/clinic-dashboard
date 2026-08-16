@@ -58,7 +58,7 @@ export default function AdminSecretaryProfilePage() {
 
           <div className="flex gap-2">
             <button onClick={() => setIsEditOpen(true)} className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"><PencilLine size={14} />Edit</button>
-            <button onClick={handleDelete} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-200"><Trash2 size={14} />Delete</button>
+            <button onClick={handleDelete} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-medics-delete"><Trash2 size={14} />Delete</button>
           </div>
         </header>
 

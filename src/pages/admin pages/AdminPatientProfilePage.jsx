@@ -23,7 +23,7 @@ export default function AdminPatientProfilePage() {
   const lifestyle = attrs.life_style || {};
 
   return (
-    <main className="min-h-screen w-full bg-linear-to-br from-medics-bg to-[#13292b] p-4 sm:p-6">
+    <main className="min-h-screen w-full bg-white dark:bg-medics-bg p-4 sm:p-6">
       <div className="mx-auto max-w-6xl space-y-4">
         <header className="flex items-center justify-between rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-4 backdrop-blur-sm">
           <button

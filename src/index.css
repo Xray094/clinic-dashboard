@@ -8,6 +8,7 @@
   --medics-accent: #63b4b6;
   --medics-light: #2a4e50;
   --medics-bg: #0e1a1b;
+  --medics-delete: #ffc9c9;
   color-scheme: dark;
 }
 
@@ -18,6 +19,7 @@
   --medics-accent: #4ca4a6;
   --medics-light: #bfdfdf;
   --medics-bg: #eef7f7;
+  --medics-delete: #0e1a1b;
   color-scheme: light;
 }
 
@@ -29,6 +31,7 @@
   --color-medics-accent: var(--medics-accent);
   --color-medics-light: var(--medics-light);
   --color-medics-bg: var(--medics-bg);
+  --color-medics-delete: var(--medics-delete);
 
   /* Custom Animations */
   --animate-fade-in-up: fade-in-up 0.6s ease-out forwards;
@@ -145,6 +148,24 @@ input.input[type="date"] {
     linear-gradient(135deg, rgb(255 255 255 / 97%), rgb(238 247 247 / 96%));
   color: var(--medics-dark);
   box-shadow: 0 12px 26px rgb(23 55 57 / 14%);
+}
+
+input.input,
+select.input,
+textarea.input {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 1rem;
+  /* Change border and background here */
+  border: 1px solid color-mix(in srgb, var(--medics-light) 80%, transparent);
+  background: color-mix(in srgb, var(--medics-bg) 40%, transparent);
+  padding: 0.8rem 1rem;
+  color: var(--medics-dark);
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
 }
 
 /* :root {
