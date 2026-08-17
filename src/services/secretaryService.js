@@ -99,3 +99,65 @@ export const fetchSecretaryAppointmentsToday = async () => {
     count: response.data?.data?.count ?? 0,
   };
 };
+
+export const fetchSecretaryDoctors = async (params = {}) => {
+  const response = await api.get('/secretary/doctors', {
+    params: {
+      page: params.page,
+      search: params.search || undefined,
+      status: params.status || undefined,
+      specialization: params.specialization || undefined,
+      gender: params.gender || undefined,
+    },
+  });
+
+  return {
+    data: response.data?.data ?? [],
+    meta: mapMeta(response.data?.meta),
+  };
+};
+
+export const fetchSecretaryDoctorAgenda = async (doctorId) => {
+  const response = await api.get(`/secretary/doctors/${doctorId}/agenda`);
+
+  return response.data?.data ?? response.data ?? {};
+};
+
+export const fetchSecretaryDoctorAvailableDays = async (doctorId) => {
+  const response = await api.get(`/secretary/doctors/${doctorId}/available-days`);
+
+  return response.data?.data ?? [];
+};
+
+export const fetchSecretaryDoctorAvailableSlots = async ({ doctorId, date }) => {
+  const response = await api.get(`/secretary/doctors/${doctorId}/available-slots`, {
+    params: { date },
+  });
+
+  return response.data?.data ?? [];
+};
+
+export const emergencyBookSecretaryAppointment = async (payload) => {
+  const body = {
+    doctor_id: payload.doctor_id,
+    date: payload.date,
+    start_time: payload.start_time,
+    ...(payload.patient_id ? { patient_id: payload.patient_id } : {}),
+    ...(payload.patient_name ? { patient_name: payload.patient_name } : {}),
+    ...(payload.patient_phone ? { patient_phone: payload.patient_phone } : {}),
+  };
+
+  const response = await api.post('/secretary/emergency-book', body);
+
+  return response.data;
+};
+
+export const blockSecretaryDoctorSlot = async (payload) => {
+  const response = await api.post('/secretary/block-slot', {
+    doctor_id: payload.doctor_id,
+    date: payload.date,
+    start_time: payload.start_time,
+  });
+
+  return response.data;
+};

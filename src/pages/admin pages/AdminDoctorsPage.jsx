@@ -79,7 +79,9 @@ export default function AdminDoctorsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [errors, setErrors] = useState({});
 
-  const validationSchema = selectedDoctor ? doctorEditSchema : doctorCreateSchema;
+  const validationSchema = selectedDoctor
+    ? doctorEditSchema
+    : doctorCreateSchema;
 
   const validateForm = (nextForm, onlyField = null) => {
     const result = validationSchema.safeParse({
@@ -95,9 +97,13 @@ export default function AdminDoctorsPage() {
       education: nextForm.education,
       certification: nextForm.certification,
       years_of_experience:
-        nextForm.years_of_experience === "" ? undefined : Number(nextForm.years_of_experience),
+        nextForm.years_of_experience === ""
+          ? undefined
+          : Number(nextForm.years_of_experience),
       session_price:
-        nextForm.session_price === "" ? undefined : Number(nextForm.session_price),
+        nextForm.session_price === ""
+          ? undefined
+          : Number(nextForm.session_price),
       license_number: nextForm.license_number,
       gender: nextForm.gender,
       photo: nextForm.photo,
@@ -323,7 +329,7 @@ export default function AdminDoctorsPage() {
     <>
       {isFormOpen && (
         <div
-         className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onClick={closeForm}
         >
           <div
@@ -493,7 +499,10 @@ export default function AdminDoctorsPage() {
                   className="input"
                 />
               </FieldGroup>
-              <FieldGroup label="Years of experience" error={errors.years_of_experience}>
+              <FieldGroup
+                label="Years of experience"
+                error={errors.years_of_experience}
+              >
                 <input
                   type="number"
                   min="0"
@@ -838,16 +847,20 @@ export default function AdminDoctorsPage() {
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex flex-wrap gap-2">
-                          <button
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              navigate(`/admin/schedules/${doctor.id}`);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"
-                          >
-                            <CalendarDays size={14} />
-                            Schedule
-                          </button>
+                          {!["Pathologist", "Radiologist"].includes(
+                            getDoctorAttributes(doctor)?.specialization,
+                          ) && (
+                            <button
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                navigate(`/admin/schedules/${doctor.id}`);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"
+                            >
+                              <CalendarDays size={14} />
+                              Schedule
+                            </button>
+                          )}
                           <button
                             onClick={(event) => {
                               event.stopPropagation();
@@ -924,7 +937,11 @@ function FieldGroup({ label, error, children }) {
         {label}
       </span>
       {children}
-      {error ? <span className="ml-1 block text-xs font-medium text-red-500">{error}</span> : null}
+      {error ? (
+        <span className="ml-1 block text-xs font-medium text-red-500">
+          {error}
+        </span>
+      ) : null}
     </label>
   );
 }

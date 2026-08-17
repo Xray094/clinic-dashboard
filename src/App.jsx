@@ -29,6 +29,7 @@ import DoctorConsultationPage from "./pages/DoctorConsultationPage";
 import SecretaryLayout from "./pages/secretary pages/SecretaryLayout";
 import SecretaryLoginPage from "./pages/secretary pages/SecretaryLoginPage";
 import SecretaryDashboardPage from "./pages/secretary pages/SecretaryDashboardPage";
+import SecretaryDoctorsPage from "./pages/secretary pages/SecretaryDoctorAgendaPage";
 import SecretaryPatientsPage from "./pages/secretary pages/SecretaryPatientsPage";
 import SecretaryPatientProfilePage from "./pages/secretary pages/SecretaryPatientProfilePage";
 import SecretaryPatientAppointmentsPage from "./pages/secretary pages/SecretaryPatientAppointmentsPage";
@@ -148,6 +149,7 @@ function App() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<SecretaryDashboardPage />} />
+        <Route path="doctors" element={<SecretaryDoctorsPage />} />
         <Route path="patients" element={<SecretaryPatientsPage />} />
         <Route
           path="patients/:patientId"

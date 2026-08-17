@@ -2,13 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../services/api";
 import {
   buySecretaryPatientPackage,
+  emergencyBookSecretaryAppointment,
   fetchSecretaryAppointmentById,
   fetchSecretaryPatientAppointments,
   fetchSecretaryPatient,
   fetchSecretaryPatients,
+  fetchSecretaryDoctors,
+  fetchSecretaryDoctorAgenda,
+  fetchSecretaryDoctorAvailableDays,
+  fetchSecretaryDoctorAvailableSlots,
   loginAsPatientForSecretary,
   saveSecretaryPatient,
   fetchSecretaryAppointmentsToday,
+  blockSecretaryDoctorSlot,
 } from "../services/secretaryService";
 import { normalizePatientPayload } from "../utils/patientUtils";
 
@@ -37,6 +43,33 @@ export const useSecretaryPatientsQuery = (params) =>
   useQuery({
     queryKey: ["secretary", "patients", params],
     queryFn: () => fetchSecretaryPatients(params),
+  });
+
+export const useSecretaryDoctorsQuery = (params = {}) =>
+  useQuery({
+    queryKey: ["secretary", "doctors", params],
+    queryFn: () => fetchSecretaryDoctors(params),
+  });
+
+export const useSecretaryDoctorAgendaQuery = (doctorId) =>
+  useQuery({
+    queryKey: ["secretary", "doctor-agenda", doctorId],
+    queryFn: () => fetchSecretaryDoctorAgenda(doctorId),
+    enabled: Boolean(doctorId),
+  });
+
+export const useSecretaryDoctorAvailableDaysQuery = (doctorId) =>
+  useQuery({
+    queryKey: ["secretary", "doctor-available-days", doctorId],
+    queryFn: () => fetchSecretaryDoctorAvailableDays(doctorId),
+    enabled: Boolean(doctorId),
+  });
+
+export const useSecretaryDoctorAvailableSlotsQuery = (doctorId, date) =>
+  useQuery({
+    queryKey: ["secretary", "doctor-available-slots", doctorId, date],
+    queryFn: () => fetchSecretaryDoctorAvailableSlots({ doctorId, date }),
+    enabled: Boolean(doctorId) && Boolean(date),
   });
 
 export const useSecretaryPatientByIdQuery = (patientId) =>
@@ -74,6 +107,31 @@ export const useSecretaryAppointmentsTodayQuery = () =>
     queryKey: ["secretary", "appointmentsToday"],
     queryFn: fetchSecretaryAppointmentsToday,
   });
+
+export const useEmergencyBookSecretaryAppointmentMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: emergencyBookSecretaryAppointment,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["secretary", "doctor-agenda"] });
+      queryClient.invalidateQueries({ queryKey: ["secretary", "doctor-available-slots"] });
+      queryClient.invalidateQueries({ queryKey: ["secretary", "appointmentsToday"] });
+    },
+  });
+};
+
+export const useBlockSecretaryDoctorSlotMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: blockSecretaryDoctorSlot,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["secretary", "doctor-agenda"] });
+      queryClient.invalidateQueries({ queryKey: ["secretary", "doctor-available-slots"] });
+    },
+  });
+};
 
 export const useSaveSecretaryPatientMutation = () => {
   const queryClient = useQueryClient();

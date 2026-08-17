@@ -1,15 +1,17 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import { BadgeDollarSign, CalendarDays, LayoutDashboard, LogIn, LogOut, Moon, Sun, Users, Headset } from "lucide-react";
+import { BadgeDollarSign, CalendarDays, LayoutDashboard, LogIn, LogOut, Moon, Sun, Users, Headset, Stethoscope } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
 
 const navItems = [
   { to: "/secretary/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/secretary/doctors", label: "Doctors", icon: Stethoscope },
   { to: "/secretary/patients", label: "Patients", icon: Users },
 ];
 
 const pageTitles = {
   "/secretary/dashboard": "Secretary Dashboard",
+  "/secretary/doctors": "Doctor Agenda",
   "/secretary/patients": "Patients Directory",
   "/secretary/patients/:patientId": "Patient Profile",
 };
