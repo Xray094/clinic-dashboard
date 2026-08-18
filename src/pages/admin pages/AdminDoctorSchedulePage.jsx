@@ -80,7 +80,7 @@ export default function AdminDoctorSchedulePage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">{title}</p>
-          <h2 className="mt-1 text-xl font-black text-medics-dark">{subtitle} ejfoijgegiergjo</h2>
+          <h2 className="mt-1 text-xl font-black text-medics-dark">{subtitle}</h2>
         </div>
         <div className="inline-flex items-center gap-2 rounded-full border border-medics-light/60 bg-medics-bg/35 px-3 py-2 text-xs font-bold text-medics-accent">
           <CalendarDays size={14} />
