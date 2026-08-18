@@ -76,6 +76,13 @@ export default function DoctorPatientListPage({ spec }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (location.state?.openSummary) {
+      setActiveTab("summary");
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location, navigate]);
+
   const toggleTheme = () => {
     setTheme((currentTheme) => {
       const nextTheme = currentTheme === "dark" ? "light" : "dark";

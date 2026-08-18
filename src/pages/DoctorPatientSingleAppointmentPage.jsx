@@ -4,6 +4,18 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAppointmentByIdQuery, useCancelAppointmentMutation, useMarkAppointmentNoShowMutation } from "../repos/doctorRepo";
 import { formatDateOnly } from "../utils/patientUtils";
 
+const getStatusClasses = (status) => {
+  const statusMap = {
+    pending: "medics-status-pending",
+    declined: "medics-status-declined",
+    completed: "medics-status-completed",
+    cancelled: "medics-status-canceled",
+    no_show: "medics-status-noshow",
+    dropped: "medics-status-dropped",
+  };
+
+  return statusMap[status?.toLowerCase()] || "medics-status-pending";
+};
 export default function DoctorAppointmentPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -103,11 +115,7 @@ export default function DoctorAppointmentPage() {
 
           <div className="flex items-center justify-end">
             <span
-              className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] ${attributes.status === "pending"
-                ? "border-amber-400/30 bg-amber-500/10 text-amber-100"
-                : attributes.status === "completed"
-                  ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-100"
-                  : "border-red-400/30 bg-red-500/10 text-red-100"}`}
+              className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] ${getStatusClasses(attributes.status)}`}
             >
               {attributes.status}
             </span>

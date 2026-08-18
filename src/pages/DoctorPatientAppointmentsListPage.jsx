@@ -79,12 +79,25 @@ export default function DoctorPatientAppointmentsPage() {
   }, [patientUser]);
 
   const goBack = () => {
+    if (location.state?.backTo) {
+      navigate(location.state.backTo, {
+        replace: true,
+        state: { openSummary: true },
+      });
+      return;
+    }
+
+    if (location.state?.fromMahbri || location.state?.openSummary) {
+      navigate(-1, { replace: true, state: { openSummary: true } });
+      return;
+    }
+
     navigate("/doctors/dashboard", { replace: true, state: { openSummary: true } });
   };
 
   const openAppointment = (appointmentId) => {
     navigate(`/doctors/appointments/${appointmentId}`, {
-      state: { backTo: location.pathname },
+      state: { backTo: location.state?.backTo ?? location.pathname },
     });
   };
 

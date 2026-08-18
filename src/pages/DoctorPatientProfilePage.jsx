@@ -15,11 +15,11 @@ export default function DoctorPatientProfilePage() {
       navigate(location.state.backTo, {
         replace: true,
         state: {
-          openSummary: location.state.openSummary,
+          openSummary: Boolean(location.state.openSummary || location.state.fromMahbri),
           openChat: location.state.openChat,
         },
       });
-    } else if (location.state?.openSummary || location.state?.fromSummary) {
+    } else if (location.state?.openSummary || location.state?.fromSummary || location.state?.fromMahbri) {
       navigate("/doctors/dashboard", { replace: true, state: { openSummary: true } });
     } else if (location.state?.openChat || location.state?.fromChat) {
       navigate("/doctors/dashboard", { replace: true, state: { openChat: true } });
