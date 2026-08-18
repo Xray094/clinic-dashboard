@@ -11,6 +11,9 @@
   --medics-light: #2a4e50;
   --medics-bg: #0e1a1b;
   --medics-delete: #fca5a5;
+  --medics-reschedule-text: #67e8f9;
+  --medics-reschedule-bg: rgb(6 182 212 / 15%);
+  --medics-reschedule-border: rgb(34 211 238 / 35%);
 
   /* Status Colors - Dark Theme */
   --medics-pending-text: #fcd34d;
@@ -52,6 +55,9 @@
   --medics-light: #9dc3c3;
   --medics-bg: #fefefe;
   --medics-delete: #991b1b;
+  --medics-reschedule-text: #0e7490;
+  --medics-reschedule-bg: #cffafe;
+  --medics-reschedule-border: #67e8f9;
 
   /* Status Colors - Light Theme */
   --medics-pending-text: #92400e;
@@ -256,6 +262,12 @@ input.input[type="date"] {
   color: var(--medics-noshow-text);
   background-color: var(--medics-noshow-bg);
   border: 1px solid var(--medics-noshow-border);
+}
+
+.medics-action-reschedule {
+  color: var(--medics-reschedule-text);
+  background-color: var(--medics-reschedule-bg);
+  border: 1px solid var(--medics-reschedule-border);
 }
 
 .medics-status-dropped {

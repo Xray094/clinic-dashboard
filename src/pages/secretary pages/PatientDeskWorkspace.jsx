@@ -28,6 +28,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { usePackageQuery } from "../../repos/adminRepo";
 import api, { downloadApiFile } from "../../services/api";
+import { reschedulePatientAppointment } from "../../services/patientService";
 import { useAuthStore } from "../../store/useAuthStore";
 import PatientProfileCard from "../../components/PatientProfileCard";
 import { formatDateOnly } from "../../utils/patientUtils";
@@ -171,6 +172,81 @@ const bookAppointment = async ({ doctorId, date, time, reason }) => {
   return response.data;
 };
 
+const normalizeTime = (time) => String(time ?? "").slice(0, 5);
+
+const isPastSlotInDamascus = (date, time) => {
+  if (!date || !time) {
+    return false;
+  }
+
+  const nowParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Damascus",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date()).reduce((parts, part) => {
+    parts[part.type] = part.value;
+    return parts;
+  }, {});
+  const today = `${nowParts.year}-${nowParts.month}-${nowParts.day}`;
+
+  if (String(date) !== today) {
+    return false;
+  }
+
+  const [slotHours, slotMinutes] = normalizeTime(time).split(":").map(Number);
+  const slotTotalMinutes = slotHours * 60 + slotMinutes;
+  const currentTotalMinutes = Number(nowParts.hour) * 60 + Number(nowParts.minute);
+
+  return Number.isFinite(slotTotalMinutes) && slotTotalMinutes < currentTotalMinutes;
+};
+
+const getDamascusNowParts = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Damascus",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+}).formatToParts(new Date()).reduce((parts, part) => {
+  parts[part.type] = part.value;
+  return parts;
+}, {});
+
+const isAtLeastHoursFromNowInDamascus = (date, time, hours) => {
+  const dateMatch = String(date ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const timeMatch = String(time ?? "").match(/^(\d{2}):(\d{2})(?::(\d{2}))?/);
+
+  if (!dateMatch || !timeMatch) {
+    return false;
+  }
+
+  const [, year, month, day] = dateMatch;
+  const [, hour, minute, second = "0"] = timeMatch;
+  const nowParts = getDamascusNowParts();
+  const appointmentWallClock = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second));
+  const currentWallClock = Date.UTC(
+    Number(nowParts.year),
+    Number(nowParts.month) - 1,
+    Number(nowParts.day),
+    Number(nowParts.hour),
+    Number(nowParts.minute),
+    Number(nowParts.second),
+  );
+
+  return appointmentWallClock - currentWallClock >= hours * 60 * 60 * 1000;
+};
+
+const getVisibleSlots = (date, slots = []) => slots.filter((slot) => {
+  const slotValue = typeof slot === "string" ? slot : slot.time ?? slot.start_time ?? slot.value ?? slot.label;
+  return !isPastSlotInDamascus(date, slotValue);
+});
+
 const rechargeWallet = async ({ packageId }) => {
   const response = await api.post("/invoices/wallet/charge", {
     package_id: packageId,
@@ -232,6 +308,7 @@ export default function PatientDeskWorkspace() {
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState(null);
   const [invoicePage, setInvoicePage] = useState(1);
   const [cancellingAppointmentId, setCancellingAppointmentId] = useState(null);
+  const [appointmentToReschedule, setAppointmentToReschedule] = useState(null);
   const [appointmentPage, setAppointmentPage] = useState(1);
   const [appointmentSearch, setAppointmentSearch] = useState("");
   const [appointmentSpecialization, setAppointmentSpecialization] = useState("");
@@ -405,6 +482,16 @@ export default function PatientDeskWorkspace() {
     },
   });
 
+  const rescheduleMutation = useMutation({
+    mutationFn: reschedulePatientAppointment,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patient-desk", "appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["patient-desk", "slots"] });
+      queryClient.invalidateQueries({ queryKey: ["patient-desk", "days"] });
+      setAppointmentToReschedule(null);
+    },
+  });
+
   useEffect(() => {
     setSelectedDayDate(null);
     setSelectedSlot(null);
@@ -538,8 +625,19 @@ export default function PatientDeskWorkspace() {
     await cancelAppointmentMutation.mutateAsync(appointmentId);
   };
 
+  const handleRescheduleAppointment = async ({ appointmentId, date, time }) => {
+    await rescheduleMutation.mutateAsync({ appointmentId, date, time });
+  };
+
   return (
     <main className="h-screen w-full overflow-hidden bg-medics-bg p-4 lg:p-6">
+      <RescheduleAppointmentModal
+        key={appointmentToReschedule?.id ?? "reschedule-closed"}
+        appointment={appointmentToReschedule}
+        onClose={() => setAppointmentToReschedule(null)}
+        onConfirm={handleRescheduleAppointment}
+        isPending={rescheduleMutation.isPending}
+      />
       <PackagePurchaseConfirmModal
         isOpen={Boolean(selectedPackageToBuy)}
         selectedPackage={selectedPackageToBuy}
@@ -699,6 +797,7 @@ export default function PatientDeskWorkspace() {
                 onDownloadInvoice={handleDownloadInvoice}
                 onCancelAppointment={handleCancelAppointment}
                 cancellingAppointmentId={cancellingAppointmentId}
+                onRescheduleAppointment={setAppointmentToReschedule}
               />
             ) : null}
 
@@ -1120,9 +1219,9 @@ function BookingTab({
               {selectedDayDate ? (
                 availableSlotsQuery.isLoading ? (
                   <div className="mt-3 rounded-3xl border border-dashed border-medics-light/60 bg-medics-bg/25 px-4 py-6 text-sm font-semibold text-medics-accent">Loading time slots...</div>
-                ) : availableSlotsQuery.data?.length ? (
+                ) : getVisibleSlots(selectedDayDate, availableSlotsQuery.data).length ? (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {availableSlotsQuery.data.map((slot) => {
+                    {getVisibleSlots(selectedDayDate, availableSlotsQuery.data).map((slot) => {
                       const slotValue = typeof slot === "string" ? slot : slot.time ?? slot.start_time ?? slot.value ?? slot.label;
                       const isSelected = selectedSlot === slot || selectedSlot === slotValue;
 
@@ -1271,6 +1370,128 @@ function PackagePurchaseConfirmModal({ isOpen, selectedPackage, patientName, onC
   );
 }
 
+function RescheduleAppointmentModal({ appointment, onClose, onConfirm, isPending }) {
+  const [selectedDate, setSelectedDate] = useState(appointment?.attributes?.appointment_date ?? null);
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [error, setError] = useState("");
+  const appointmentAttributes = getAttributes(appointment);
+  const doctor = appointment?.relationships?.doctor;
+  const doctorAttributes = getAttributes(doctor);
+  const doctorUser = getUser(doctor);
+  const doctorId = doctor?.id ?? appointmentAttributes.doctor_id;
+  const currentDate = appointmentAttributes.appointment_date;
+  const currentTime = normalizeTime(appointmentAttributes.start_time);
+
+  const availableDaysQuery = useQuery({
+    queryKey: ["patient-desk", "reschedule-days", doctorId],
+    queryFn: () => fetchAvailableDays(doctorId),
+    enabled: Boolean(appointment),
+  });
+  const availableSlotsQuery = useQuery({
+    queryKey: ["patient-desk", "reschedule-slots", doctorId, selectedDate],
+    queryFn: () => fetchAvailableSlots({ doctorId, date: selectedDate }),
+    enabled: Boolean(appointment && doctorId && selectedDate),
+  });
+  const availableDays = (availableDaysQuery.data ?? []).slice(0, 7);
+  const isCurrentSlot = (date, time) => date === currentDate && normalizeTime(time) === currentTime;
+
+  if (!appointment) {
+    return null;
+  }
+
+  const handleConfirm = async () => {
+    if (!selectedDate || !selectedSlot || isCurrentSlot(selectedDate, selectedSlot)) {
+      return;
+    }
+
+    setError("");
+
+    try {
+      await onConfirm({ appointmentId: appointment.id, date: selectedDate, time: normalizeTime(selectedSlot) });
+    } catch (confirmError) {
+      setError(confirmError?.response?.data?.message || confirmError?.message || "Could not reschedule this appointment.");
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-4xl border border-medics-light/70 bg-medics-bg shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-medics-light/50 px-5 py-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.24em] text-medics-secondary">Reschedule appointment</p>
+            <h2 className="mt-1 text-2xl font-black text-medics-dark">Choose a new day and time</h2>
+            <p className="mt-1 text-sm font-medium text-medics-accent">{doctorUser?.first_name} {doctorUser?.last_name} · {doctorAttributes.specialization}</p>
+          </div>
+          <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-2xl border border-medics-light/60 bg-medics-bg/40 px-3 py-2 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary">
+            <X size={16} />
+            Close
+          </button>
+        </div>
+
+        <div className="grid gap-5 p-5 md:grid-cols-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">Working days</p>
+            <p className="mt-1 text-sm font-semibold text-medics-accent">Current appointment: {formatDateOnly(currentDate)} at {currentTime}</p>
+            {availableDaysQuery.isLoading ? (
+              <div className="mt-3 rounded-3xl border border-dashed border-medics-light/60 px-4 py-6 text-sm font-semibold text-medics-accent">Loading working days...</div>
+            ) : availableDays.length ? (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {availableDays.map((day) => {
+                  const dayDate = day.full_date ?? day.date;
+                  const isSelected = selectedDate === dayDate;
+
+                  return (
+                    <button key={dayDate} type="button" onClick={() => { setSelectedDate(dayDate); setSelectedSlot(null); }} className={`rounded-2xl border p-3 text-left transition-all ${isSelected ? "border-medics-primary/50 bg-medics-primary/12" : "border-medics-light/60 bg-medics-bg/30 hover:border-medics-secondary"}`}>
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">{day.day_name}</p>
+                      <p className="mt-1 text-2xl font-black text-medics-dark">{day.day_number}</p>
+                      <p className="text-xs font-semibold text-medics-accent">{day.month_name}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-3 rounded-3xl border border-dashed border-medics-light/60 px-4 py-6 text-sm font-semibold text-medics-accent">No working days available.</div>
+            )}
+          </div>
+
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-medics-secondary">Available time slots</p>
+            <p className="mt-1 text-sm font-semibold text-medics-accent">Select an available time for the selected day.</p>
+            {availableSlotsQuery.isLoading ? (
+              <div className="mt-3 rounded-3xl border border-dashed border-medics-light/60 px-4 py-6 text-sm font-semibold text-medics-accent">Loading time slots...</div>
+            ) : getVisibleSlots(selectedDate, availableSlotsQuery.data).length ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {getVisibleSlots(selectedDate, availableSlotsQuery.data).map((slot) => {
+                  const slotValue = typeof slot === "string" ? slot : slot.time ?? slot.start_time ?? slot.value ?? slot.label;
+                  const disabled = isCurrentSlot(selectedDate, slotValue);
+                  const isSelected = selectedSlot === slotValue;
+
+                  return (
+                    <button key={slotValue} type="button" onClick={() => setSelectedSlot(slotValue)} disabled={disabled} className={`rounded-full border px-4 py-2 text-sm font-bold transition-all ${disabled ? "cursor-not-allowed border-medics-light/40 bg-medics-bg/20 text-medics-accent/45 line-through" : isSelected ? "border-medics-primary/50 bg-medics-primary/12 text-medics-dark" : "border-medics-light/60 bg-medics-bg/30 text-medics-dark hover:border-medics-secondary"}`}>
+                      {slotValue}{disabled ? " (current)" : ""}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-3 rounded-3xl border border-dashed border-medics-light/60 px-4 py-6 text-sm font-semibold text-medics-accent">No slots available on this day.</div>
+            )}
+          </div>
+        </div>
+
+        {error ? <div className="mx-5 mb-4 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-200">{error}</div> : null}
+        <div className="flex justify-end gap-3 border-t border-medics-light/50 px-5 py-4">
+          <button type="button" onClick={onClose} className="rounded-2xl border border-medics-light/60 px-4 py-3 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary">Cancel</button>
+          <button type="button" onClick={handleConfirm} disabled={!selectedDate || !selectedSlot || isCurrentSlot(selectedDate, selectedSlot) || isPending} className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20 disabled:cursor-not-allowed disabled:opacity-70">
+            {isPending ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <CalendarDays size={16} />}
+            Confirm reschedule
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ProfileTab({ patientName, patientProfile, patientProfileAttributes, accountAttributes, walletBalance }) {
   // Extract data structures to match the updated nested API payload blocks
   const personal = patientProfileAttributes?.personal_data || {};
@@ -1368,6 +1589,7 @@ function AppointmentsTab({
   onDownloadInvoice,
   onCancelAppointment,
   cancellingAppointmentId,
+  onRescheduleAppointment,
 }) {
   const appointmentStatusOptions = ["", "pending", "completed", "cancelled", "no_show"];
 
@@ -1429,11 +1651,10 @@ function AppointmentsTab({
             const appointmentInvoices = appointment?.financial?.invoices ?? [];
             const refundInvoice = appointmentInvoices.find((invoice) => invoice.entry_type === "cancellation_refund") ?? null;
             const paymentInvoice = appointmentInvoices.find((invoice) => invoice.entry_type === "appointment_payment") ?? null;
-            const appointmentDateTime = parseAppointmentDateTime(appointmentAttributes.appointment_date, appointmentAttributes.start_time);
             const canCancelAppointment =
               String(appointmentAttributes.status ?? "").toLowerCase() === "pending" &&
-              appointmentDateTime &&
-              appointmentDateTime.getTime() - Date.now() >= 2 * 60 * 60 * 1000;
+              isAtLeastHoursFromNowInDamascus(appointmentAttributes.appointment_date, appointmentAttributes.start_time, 2);
+            const isRescheduled = [true, 1, "1", "true"].includes(appointmentAttributes.rescheduled);
 
             return (
               <article
@@ -1488,6 +1709,18 @@ function AppointmentsTab({
                     >
                       {cancellingAppointmentId === appointment.id ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-red-400/30 border-t-red-700" /> : null}
                       Cancel appointment
+                    </button>
+                  ) : null}
+
+                  {String(appointmentAttributes.status ?? "").toLowerCase() === "pending" ? (
+                    <button
+                      type="button"
+                      onClick={(event) => { event.stopPropagation(); onRescheduleAppointment(appointment); }}
+                      disabled={isRescheduled}
+                      className="medics-action-reschedule inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold transition-all hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <CalendarDays size={12} />
+                      {isRescheduled ? "Rescheduled" : "Reschedule"}
                     </button>
                   ) : null}
                 </div>
