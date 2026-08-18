@@ -134,7 +134,7 @@ export default function SecretaryLayout() {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.24em] text-medics-secondary">Secretary workspace</p>
               <h1 className="mt-1 text-2xl font-black text-medics-dark sm:text-3xl">{currentTitle}</h1>
-              <p className="mt-1 text-sm font-medium text-medics-accent">Live Laravel secretary tools for patients, gifts, and account access.</p>
+              
             </div>
 
             <div className="flex items-center gap-3">
