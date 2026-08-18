@@ -137,7 +137,7 @@ export default function DoctorConsultationPage() {
 
   if (isLoading) {
     return (
-      <main className="grid min-h-screen place-items-center bg-linear-to-br from-medics-bg via-[#122425] to-[#183638] p-6">
+      <main className="grid min-h-screen place-items-center bg-medics-bg  p-6">
         <div className="inline-flex items-center gap-2 rounded-2xl border border-medics-light/60 bg-medics-bg/70 px-4 py-3 text-sm font-semibold text-medics-accent backdrop-blur-sm">
           <LoaderCircle size={18} className="animate-spin" />
           Loading consultation workspace...
@@ -148,7 +148,7 @@ export default function DoctorConsultationPage() {
 
   if (isError || !appointment) {
     return (
-      <main className="grid min-h-screen place-items-center bg-linear-to-br from-medics-bg via-[#122425] to-[#183638] p-6">
+      <main className="grid min-h-screen place-items-center bg-medics-bg p-6">
         <div className="max-w-xl rounded-2xl border border-red-400/30 bg-red-500/10 p-5 text-sm font-semibold text-red-100">
           {error?.response?.data?.message || "Could not load the appointment for this consultation."}
         </div>

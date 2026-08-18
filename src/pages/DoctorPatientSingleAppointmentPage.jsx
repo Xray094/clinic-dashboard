@@ -60,7 +60,7 @@ export default function DoctorAppointmentPage() {
 
   if (isLoading) {
     return (
-      <main className="grid min-h-screen place-items-center bg-linear-to-br from-medics-bg via-[#122425] to-[#183638] p-6">
+      <main className="grid min-h-screen place-items-center bg-medics-bg p-6">
         <div className="inline-flex items-center gap-2 rounded-2xl border border-medics-light/60 bg-medics-bg/70 px-4 py-3 text-sm font-semibold text-medics-accent backdrop-blur-sm">
           <LoaderCircle size={18} className="animate-spin" />
           Loading appointment details...
@@ -71,7 +71,7 @@ export default function DoctorAppointmentPage() {
 
   if (isError || !appointment) {
     return (
-      <main className="grid min-h-screen place-items-center bg-linear-to-br from-medics-bg via-[#122425] to-[#183638] p-6">
+      <main className="grid min-h-screen place-items-center bg-medics-bg p-6">
         <div className="max-w-xl rounded-2xl border border-red-400/30 bg-red-500/10 p-5 text-sm font-semibold text-red-100">
           {error?.response?.data?.message || "Could not load the appointment."}
         </div>
@@ -83,7 +83,7 @@ export default function DoctorAppointmentPage() {
   const medicines = appointment.relationships?.consultation?.relationships?.medicines ?? [];
 
   return (
-    <main className="min-h-screen w-full bg-linear-to-br from-medics-bg via-[#122425] to-[#183638] p-4 sm:p-6">
+    <main className="min-h-screen w-full  bg-medics-bg p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-4">
         {/* Header section */}
         <header className="flex flex-wrap items-center gap-3 rounded-3xl border border-medics-light/60 bg-medics-bg/70 p-4 shadow-xl backdrop-blur-sm">

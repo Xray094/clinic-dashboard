@@ -57,7 +57,7 @@ export default function SecretaryPatientInvoicesPage() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-white p-4 sm:p-6">
+    <main className="min-h-screen w-full bg-medics-bg p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-4 backdrop-blur-sm">
           <button

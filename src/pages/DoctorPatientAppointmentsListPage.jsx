@@ -3,6 +3,14 @@ import { ArrowLeft, CalendarDays, LoaderCircle } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDoctorPatientAppointmentsQuery } from "../repos/doctorRepo";
 
+  const getStatusClasses = (status) => {
+  const statusMap = {
+    pending: "medics-status-pending",
+    completed: "medics-status-completed",
+    cancelled: "medics-status-canceled",
+    no_show: "medics-status-noshow",
+  };
+}
 export default function DoctorPatientAppointmentsPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -83,7 +91,7 @@ export default function DoctorPatientAppointmentsPage() {
   const hasActiveFilters = Boolean(filters.date || filters.search || filters.specialization);
 
   return (
-    <main className="min-h-screen w-full bg-linear-to-br from-medics-bg via-[#122425] to-[#183638] p-4 sm:p-6">
+    <main className="min-h-screen w-full  bg-medics-bg p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-medics-light/60 bg-medics-bg/70 p-4 shadow-xl backdrop-blur-sm">
           <button
@@ -208,7 +216,7 @@ export default function DoctorPatientAppointmentsPage() {
                               {specialization || "Not specified"}
                             </p>
                           </div>
-                            <span className="shrink-0 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-emerald-100">
+                            <span className="shrink-0 rounded-full border border-medics-secondary/40 bg-medics-secondary/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-medics-accent">
                               completed
                             </span>
                           </div>

@@ -165,10 +165,10 @@ export default function HomePage() {
 
   return (
     <main
-      className={`h-screen w-full overflow-hidden bg-linear-to-br ${
+      className={`h-screen w-full overflow-hidden  ${
         theme === "light"
-          ? "from-medics-bg via-white to-medics-light/60"
-          : "from-medics-bg via-[#122425] to-[#183638]"
+          ? "bg-medics-bg"
+          : "bg-medics-bg"
       }`}
     >
       <div className="grid h-full w-full gap-4 p-4 lg:grid-cols-[260px_1fr]">
