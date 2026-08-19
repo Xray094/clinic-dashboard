@@ -40,7 +40,7 @@ export default function SecretaryAppointmentDetailsPage() {
   return statusMap[status] || "medics-status-pending";
 };
   return (
-    <main className="min-h-screen w-full bg-white p-4 sm:p-6">
+    <main className="min-h-screen w-full bg-medic-bg p-4 sm:p-6">
       <div className="space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/60 p-4 backdrop-blur-sm">
           <button
