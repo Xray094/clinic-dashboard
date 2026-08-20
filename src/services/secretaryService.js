@@ -93,10 +93,10 @@ export const loginAsPatientForSecretary = async ({ email, password }) => {
 };
 
 export const fetchSecretaryAppointmentsToday = async () => {
-  const response = await api.get('/secretary/appointments/today');
+  const response = await api.get('/secretary/doctors/count');
 
   return {
-    count: response.data?.data?.count ?? 0,
+    count: response.data?.data?.doctors_count ?? 0,
   };
 };
 

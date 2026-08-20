@@ -203,7 +203,7 @@ function ReadOnlyField({ label, value }) {
   return (
     <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
       <p className="text-[10px] font-bold uppercase tracking-wide text-medics-secondary">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-medics-dark line-clamp-4">{value || "Not Specified"}</p>
+      <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm font-semibold text-medics-dark">{value || "Not Specified"}</p>
     </div>
   );
 }

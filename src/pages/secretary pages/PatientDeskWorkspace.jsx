@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowDown,
-  ArrowDownUp,
   ArrowRight,
-  ArrowUp,
   CalendarDays,
   Check,
   ChevronDown,
@@ -294,10 +291,7 @@ export default function PatientDeskWorkspace() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [selectedSpecializations, setSelectedSpecializations] = useState([]);
-  const [genderFilter, setGenderFilter] = useState("");
-  const [sessionPriceSort, setSessionPriceSort] = useState("none");
   const [specializationOpen, setSpecializationOpen] = useState(false);
-  const [genderOpen, setGenderOpen] = useState(false);
   const [selectedDoctorId, setSelectedDoctorId] = useState(null);
   const [selectedDayDate, setSelectedDayDate] = useState(null);
   const [selectedSlot, setSelectedSlot] = useState(null);
@@ -332,7 +326,6 @@ export default function PatientDeskWorkspace() {
     page,
     search,
     specialization: selectedSpecializations.length ? selectedSpecializations.join(",") : undefined,
-    gender: genderFilter || undefined,
   };
 
   const { data: doctorsData, isLoading: doctorsLoading } = useQuery({
@@ -363,20 +356,7 @@ export default function PatientDeskWorkspace() {
     enabled: Boolean(user),
   });
 
-  const doctors = useMemo(() => {
-    const nextDoctors = doctorsData?.data ?? [];
-
-    if (sessionPriceSort === "none") {
-      return nextDoctors;
-    }
-
-    return [...nextDoctors].sort((leftDoctor, rightDoctor) => {
-      const leftPrice = Number(leftDoctor?.attributes?.session_price ?? leftDoctor?.session_price ?? 0);
-      const rightPrice = Number(rightDoctor?.attributes?.session_price ?? rightDoctor?.session_price ?? 0);
-
-      return sessionPriceSort === "asc" ? leftPrice - rightPrice : rightPrice - leftPrice;
-    });
-  }, [doctorsData?.data, sessionPriceSort]);
+  const doctors = doctorsData?.data ?? [];
 
   const packages = packagesData?.data ?? [];
   const appointments = appointmentsData?.data ?? [];
@@ -540,10 +520,7 @@ export default function PatientDeskWorkspace() {
     setPage(1);
     setSearch("");
     setSelectedSpecializations([]);
-    setGenderFilter("");
-    setSessionPriceSort("none");
     setSpecializationOpen(false);
-    setGenderOpen(false);
   };
 
   const toggleSpecialization = (specialization) => {
@@ -565,10 +542,6 @@ export default function PatientDeskWorkspace() {
       }
       return nextTheme;
     });
-  };
-
-  const cycleSessionPriceSort = () => {
-    setSessionPriceSort((current) => (current === "none" ? "desc" : current === "desc" ? "asc" : "none"));
   };
 
   const handleBookNow = async () => {
@@ -727,14 +700,9 @@ export default function PatientDeskWorkspace() {
                 selectedSpecializations={selectedSpecializations}
                 specializationOpen={specializationOpen}
                 setSpecializationOpen={setSpecializationOpen}
-                genderFilter={genderFilter}
-                genderOpen={genderOpen}
-                setGenderOpen={setGenderOpen}
-                sessionPriceSort={sessionPriceSort}
                 setPage={setPage}
                 clearFilters={clearFilters}
                 toggleSpecialization={toggleSpecialization}
-                cycleSessionPriceSort={cycleSessionPriceSort}
                 selectedDoctorId={selectedDoctorId}
                 selectedDoctor={selectedDoctor}
                 selectedDoctorUser={selectedDoctorUser}
@@ -848,14 +816,9 @@ function BookingTab({
   selectedSpecializations,
   specializationOpen,
   setSpecializationOpen,
-  genderFilter,
-  genderOpen,
-  setGenderOpen,
-  sessionPriceSort,
   setPage,
   clearFilters,
   toggleSpecialization,
-  cycleSessionPriceSort,
   selectedDoctorId,
   selectedDoctor,
   selectedDoctorUser,
@@ -912,7 +875,7 @@ function BookingTab({
                   setSearch(event.target.value);
                   setPage(1);
                 }}
-                placeholder="Search doctors by name or specialization..."
+                placeholder="Search doctors by name"
                 maxLength={255}
                 className="w-full bg-transparent px-3 py-3 text-sm outline-none text-medics-dark placeholder:text-medics-accent/70"
               />
@@ -922,7 +885,6 @@ function BookingTab({
               <button
                 type="button"
                 onClick={() => {
-                  setGenderOpen(false);
                   setSpecializationOpen((current) => !current);
                 }}
                 className="inline-flex min-w-72 items-center justify-between gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/55 px-4 py-3 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary/80"
@@ -952,53 +914,6 @@ function BookingTab({
                 </div>
               ) : null}
             </div>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setSpecializationOpen(false);
-                  setGenderOpen((current) => !current);
-                }}
-                className="inline-flex min-w-48 items-center justify-between gap-3 rounded-2xl border border-medics-light/60 bg-medics-bg/55 px-4 py-3 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary/80"
-              >
-                <span>{genderFilter ? genderFilter[0].toUpperCase() + genderFilter.slice(1) : "Any gender"}</span>
-                <ChevronDown size={16} className={`shrink-0 transition-transform ${genderOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {genderOpen ? (
-                <div className="absolute left-0 z-20 mt-2 w-48 rounded-3xl border border-medics-light/70 bg-medics-bg/95 p-2 shadow-2xl backdrop-blur-sm">
-                  {[
-                    { value: "", label: "Any gender" },
-                    { value: "male", label: "Male" },
-                    { value: "female", label: "Female" },
-                  ].map((option) => (
-                    <button
-                      key={option.label}
-                      type="button"
-                      onClick={() => {
-                        setGenderFilter(option.value);
-                        setGenderOpen(false);
-                        setPage(1);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-2xl px-3 py-2 text-left text-sm font-semibold transition-colors hover:bg-medics-primary/8 ${genderFilter === option.value ? "text-medics-primary" : "text-medics-dark"}`}
-                    >
-                      <span>{option.label}</span>
-                      {genderFilter === option.value ? <Check size={14} /> : null}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-
-            <button
-              type="button"
-              onClick={cycleSessionPriceSort}
-              className="inline-flex items-center gap-2 rounded-2xl border border-medics-light/60 bg-medics-bg/55 px-4 py-3 text-sm font-semibold text-medics-dark transition-all hover:border-medics-secondary/80"
-            >
-              <span>Session price</span>
-              {sessionPriceSort === "none" ? <ArrowDownUp size={16} /> : sessionPriceSort === "desc" ? <ArrowDown size={16} /> : <ArrowUp size={16} />}
-            </button>
 
             <button type="button" onClick={clearFilters} className="rounded-2xl border border-medics-light/60 bg-medics-bg/55 px-4 py-3 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary/80">
               Clear
@@ -1146,9 +1061,7 @@ function BookingTab({
             <p className="text-sm font-bold text-medics-dark">Doctor overview</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <MiniInfoCard label="Experience" value={`${selectedDoctorAttributes.years_of_experience ?? 0} years`} />
-              <MiniInfoCard label="Gender" value={selectedDoctorAttributes.gender ?? "N/A"} />
-              <MiniInfoCard label="Status" value={selectedDoctorAttributes.status ?? selectedDoctorUser?.user_status ?? "N/A"} />
-              <MiniInfoCard label="Wallet" value={`$${formatMoney(walletBalance)}`} />
+              <MiniInfoCard label="Rating" value={selectedDoctorAttributes.average_rating ?? "0"} />
             </div>
           </div>
 

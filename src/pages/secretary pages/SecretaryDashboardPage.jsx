@@ -10,8 +10,8 @@ export default function SecretaryDashboardPage() {
   const cards = useMemo(() => {
     return [
       { key: "patients", label: "Patients", value: patientsData?.meta?.total ?? 0, icon: Users },
+      { key: "appointments", label: "Doctors", value: appointmentsTodayData?.count ?? 0, icon: CalendarDays },
       { key: "packages", label: "Packages", value: packagesData?.meta?.total ?? 0, icon: Package },
-      { key: "appointments", label: "Appointments today", value: appointmentsTodayData?.count ?? 0, icon: CalendarDays },
     ];
   }, [packagesData?.meta?.total, patientsData?.meta?.total, appointmentsTodayData?.count]);
 

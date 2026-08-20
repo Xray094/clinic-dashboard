@@ -132,12 +132,7 @@ export default function DoctorAgendaPanel({
                             const startTime = appointmentItem.start_time;
                             const canCancel = (() => {
                               if (String(appointmentItem.status) !== "pending") return false;
-                              if (!appointmentDate || !startTime) return false;
-
-                              const appointmentDateTime = new Date(`${appointmentDate}T${startTime}`);
-                              if (Number.isNaN(appointmentDateTime.getTime())) return false;
-
-                              return appointmentDateTime.getTime() - Date.now() >= 2 * 60 * 60 * 1000;
+                              return true
                             })();    
                             if (!canCancel) return null;
 

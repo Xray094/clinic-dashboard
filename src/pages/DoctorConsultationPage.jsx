@@ -63,6 +63,8 @@ export default function DoctorConsultationPage() {
   const { data: appointmentData, isLoading, isError, error } = useAppointmentByIdQuery(appointmentId);
   const appointment = appointmentData?.data ?? null;
   const appointmentAttributes = appointment?.attributes ?? {};
+  const isPendingAppointment =
+    String(appointmentAttributes.status).toLowerCase() === "pending";
   const patientId = appointment?.relationships?.patient?.id ?? null;
   const { data: patient } = usePatientByIdQuery(patientId);
   const patientIdentity = useMemo(() => getPatientIdentity(patient), [patient]);
@@ -98,6 +100,8 @@ export default function DoctorConsultationPage() {
   });
 
   const onSubmit = (values) => {
+    if (!isPendingAppointment) return;
+
     const symptoms = (values.symptomsText || "")
       .split("\n")
       .map((item) => item.trim())
@@ -291,7 +295,7 @@ export default function DoctorConsultationPage() {
           <div className="flex justify-end pt-2">
             <button
               type="submit"
-              disabled={storeConsultationMutation.isPending}
+              disabled={!isPendingAppointment || storeConsultationMutation.isPending}
               className="inline-flex items-center gap-2 rounded-2xl border border-medics-primary/40 bg-medics-primary/15 px-6 py-3.5 text-sm font-bold text-medics-dark transition-all hover:border-medics-secondary disabled:cursor-not-allowed disabled:opacity-60"
             >
               {storeConsultationMutation.isPending ? <LoaderCircle size={16} className="animate-spin" /> : null}

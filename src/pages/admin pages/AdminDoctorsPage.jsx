@@ -839,7 +839,9 @@ export default function AdminDoctorsPage() {
                         <p className="text-xs text-medics-accent">
                           Appointments:{" "}
                           {getDoctorAttributes(doctor)?.appointments_count ?? 0}{" "}
-                          · Rating:{" "}
+                        </p>
+                        <p className="text-xs text-medics-accent">
+                          Rating:{" "}
                           {Number(
                             getDoctorAttributes(doctor)?.rating_average ?? 0,
                           ).toFixed(1)}
@@ -861,16 +863,20 @@ export default function AdminDoctorsPage() {
                               Schedule
                             </button>
                           )}
-                          <button
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              navigate(`/admin/doctors/${doctor.id}/reviews`);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"
-                          >
-                            <MessageSquare size={14} />
-                            Reviews
-                          </button>
+                          {!["Pathologist", "Radiologist"].includes(
+                            getDoctorAttributes(doctor)?.specialization,
+                          ) && (
+                            <button
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                navigate(`/admin/doctors/${doctor.id}/reviews`);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl border border-medics-light/60 px-3 py-2 text-xs font-bold text-medics-dark"
+                            >
+                              <MessageSquare size={14} />
+                              Reviews
+                            </button>
+                          )}
                           <button
                             onClick={(event) => {
                               event.stopPropagation();
