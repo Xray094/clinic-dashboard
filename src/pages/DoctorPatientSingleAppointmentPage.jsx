@@ -229,7 +229,7 @@ export default function DoctorAppointmentPage() {
                             {/* Rest (null-aware: no placeholder) */}
                             <MedicineAttrRow label="Duration" value={medicine.duration} nullable />
                             <MedicineAttrRow label="Special instructions" value={medicine.details?.special_instructions} nullable />
-                            <MedicineAttrRow label="Storage" value={medicine.details?.storage_instructions} nullable />
+                            <MedicineAttrRow label="Storage" value={medicine.details?.storage} nullable />
                             <MedicineAttrRow label="Side effects" value={medicine.details?.side_effects} nullable />
                             <MedicineAttrRow label="Allergy warnings" value={medicine.details?.allergy_warning ?? medicine.details?.allergy_warnings} nullable />
                           </div>

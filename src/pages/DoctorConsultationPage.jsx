@@ -11,12 +11,12 @@ import { formatDateOnly, getPatientIdentity } from "../utils/patientUtils";
 
 const medicineSchema = z.object({
   name: z.string().min(1, "Medicine name is required"),
-  category: z.string().optional(),
+  category: z.string().min(1, "Category is required"),
   dosage: z.string().min(1, "Dosage is required"),
-  form_and_quantity: z.string().optional(),
+  form_and_quantity: z.string().min(1, "Form and Quantity is required"),
   frequency: z.string().min(1, "Frequency is required"),
   duration: z.string().min(1, "Duration is required"),
-  special_instructions: z.string().optional(),
+  special_instructions: z.string().min(1, "Special Instructions is required"),
   storage_instructions: z.string().optional(),
   side_effects: z.string().optional(),
   allergy_warnings: z.string().optional(),
