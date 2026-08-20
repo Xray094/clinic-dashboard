@@ -50,6 +50,9 @@ const getDoctorScheduleSummary = (doctor) => {
   return `${years} yrs · $${Number(price).toFixed(2)}`;
 };
 
+const isDoctorOnLeave = (doctor) =>
+  doctor?.attributes?.on_leave === true || doctor?.on_leave === true;
+
 const toDisplayTime = (time) => {
   if (!time) return "--:--";
   const [hours, minutes] = String(time).split(":");
@@ -83,8 +86,11 @@ export default function SecretaryDoctorAgendaPage() {
     page: 1,
     search: patientSearch,
   });
-  const { data: agendaData, isLoading: agendaLoading } =
-    useSecretaryDoctorAgendaQuery(selectedDoctorId);
+  const {
+    data: agendaData,
+    isLoading: agendaLoading,
+    refetch: refetchAgenda,
+  } = useSecretaryDoctorAgendaQuery(selectedDoctorId);
   const { data: availableDays = [] } =
     useSecretaryDoctorAvailableDaysQuery(selectedDoctorId);
   const { data: availableSlots = [] } = useSecretaryDoctorAvailableSlotsQuery(
@@ -122,14 +128,23 @@ export default function SecretaryDoctorAgendaPage() {
   }, [doctorSearch, doctors]);
 
   useEffect(() => {
-    if (!doctors.length) return;
+    if (selectedDoctorId) refetchAgenda();
+  }, [refetchAgenda, selectedDoctorId]);
+
+  useEffect(() => {
+    if (doctorView === "list") return;
+
+    const availableDoctors = doctors.filter((doctor) => !isDoctorOnLeave(doctor));
+    if (!availableDoctors.length) return;
     if (
       !selectedDoctorId ||
-      !doctors.some((doctor) => String(doctor.id) === String(selectedDoctorId))
+      !availableDoctors.some(
+        (doctor) => String(doctor.id) === String(selectedDoctorId),
+      )
     ) {
-      setSelectedDoctorId(String(doctors[0].id));
+      setSelectedDoctorId(String(availableDoctors[0].id));
     }
-  }, [doctors, selectedDoctorId]);
+  }, [doctorView, doctors, selectedDoctorId]);
 
   useEffect(() => {
     if (!availableDays.length) {
@@ -154,6 +169,11 @@ export default function SecretaryDoctorAgendaPage() {
     : "Select a doctor";
 
   const handleDoctorSelect = (doctorId) => {
+    const doctor = doctors.find(
+      (candidate) => String(candidate.id) === String(doctorId),
+    );
+    if (!doctor || isDoctorOnLeave(doctor)) return;
+
     setSelectedDoctorId(String(doctorId));
     setSelectedSlot("");
     setDoctorView("agenda");
@@ -161,6 +181,7 @@ export default function SecretaryDoctorAgendaPage() {
 
   const handleBackToDoctorList = () => {
     setDoctorView("list");
+    setSelectedDoctorId("");
     setSelectedSlot("");
   };
 
@@ -282,39 +303,54 @@ export default function SecretaryDoctorAgendaPage() {
               </thead>
               <tbody className="divide-y divide-medics-light/40 bg-medics-bg/20">
                 {filteredDoctors.length ? (
-                  filteredDoctors.map((doctor) => (
-                    <tr
-                      key={doctor.id}
-                      onClick={() => handleDoctorSelect(doctor.id)}
-                      className="cursor-pointer text-sm text-medics-dark transition-colors hover:bg-medics-primary/8"
-                    >
-                      <td className="px-4 py-4">
-                        <p className="font-bold">{getDoctorLabel(doctor)}</p>
-                        <p className="text-xs text-medics-accent">{getDoctorEmail(doctor)}</p>
-                      </td>
-                      <td className="px-4 py-4 font-semibold">
-                        {getDoctorSpecialization(doctor)}
-                      </td>
-                      <td className="px-4 py-4 font-semibold">
-                        {getDoctorScheduleSummary(doctor)}
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleDoctorSelect(doctor.id);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-xl border border-medics-secondary/40 bg-medics-secondary/10 px-3 py-2 text-xs font-bold text-medics-dark hover:bg-medics-primary hover:text-white transition-colors"
-                          >
-                            <Stethoscope size={14} />
-                            View Agenda
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                  filteredDoctors.map((doctor) => {
+                    const isOnLeave = isDoctorOnLeave(doctor);
+
+                    return (
+                      <tr
+                        key={doctor.id}
+                        onClick={() => handleDoctorSelect(doctor.id)}
+                        aria-disabled={isOnLeave}
+                        className={`text-sm text-medics-dark transition-colors ${
+                          isOnLeave
+                            ? "cursor-not-allowed opacity-60"
+                            : "cursor-pointer hover:bg-medics-primary/8"
+                        }`}
+                      >
+                        <td className="px-4 py-4">
+                          <p className="font-bold">{getDoctorLabel(doctor)}</p>
+                          <p className="text-xs text-medics-accent">{getDoctorEmail(doctor)}</p>
+                          {isOnLeave ? (
+                            <span className="mt-1 inline-flex rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600">
+                              On leave
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="px-4 py-4 font-semibold">
+                          {getDoctorSpecialization(doctor)}
+                        </td>
+                        <td className="px-4 py-4 font-semibold">
+                          {getDoctorScheduleSummary(doctor)}
+                        </td>
+                        <td className="px-4 py-4">
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              disabled={isOnLeave}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleDoctorSelect(doctor.id);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl border border-medics-secondary/40 bg-medics-secondary/10 px-3 py-2 text-xs font-bold text-medics-dark transition-colors hover:bg-medics-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-medics-secondary/10 disabled:hover:text-medics-dark"
+                            >
+                              <Stethoscope size={14} />
+                              {isOnLeave ? "On leave" : "View Agenda"}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr>
                     <td colSpan="4" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">
