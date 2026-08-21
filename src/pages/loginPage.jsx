@@ -20,7 +20,7 @@ import { Stethoscope } from "lucide-react";
 export default function LoginPage() {
   const navigate = useNavigate();
   const [showPass, setShowPass] = useState(false);
-  const { mutateAsync: loginAsync } = useLogin();
+  const { mutate : login} = useLogin();
   const {
     register,
     handleSubmit,
@@ -32,12 +32,15 @@ export default function LoginPage() {
 
   const handleFormSubmit = async (data) => {
     const payload = data
-    try {
-      await loginAsync(payload);
+    login(payload, {
+      onSuccess: () => {
+       login(payload);
       navigate("/doctors/dashboard");
-    } catch (error) {
+    },
+      onError: (error) => {
       console.error("Login failed:", error);
-    }
+    },
+    });
   };
 
   const getInputWrapperClass = (fieldName) => `

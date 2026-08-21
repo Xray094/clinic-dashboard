@@ -103,7 +103,7 @@ export default function AdminDoctorReviewsPage() {
                     <td className="px-4 py-4">
                       <div className="inline-flex items-center gap-1 rounded-2xl border border-medics-light/60 bg-medics-bg/35 px-3 py-2 font-bold text-medics-dark">
                         <Star size={14} className="text-amber-500" />
-                        {Number(reviewAttributes.rating ?? 0).toFixed(1)} / 5
+                        {Number(reviewAttributes.rating ?? 0).toFixed(1)}
                       </div>
                     </td>
                     <td className="px-4 py-4">
