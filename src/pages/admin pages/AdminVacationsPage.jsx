@@ -45,7 +45,12 @@ export default function AdminVacationsPage() {
 
   const vacations = data?.data ?? [];
   const meta = data?.meta ?? { page: 1, totalPages: 1, total: 0 };
-  const doctors = doctorsData?.data ?? [];
+  const rawDoctors = doctorsData?.data ?? [];
+
+  const doctors = rawDoctors.filter((doc) => {
+    const spec = doc.attributes?.specialization?.toLowerCase() ?? "";
+    return spec !== "pathologist" && spec !== "radiologist";
+  });
 
   const selectedDoctorId = formDoctorId;
   const { data: constraints } = useVacationConstraints(selectedDoctorId);
@@ -77,7 +82,7 @@ export default function AdminVacationsPage() {
             onClick={() => {
               setIsFormOpen(true);
             }}
-           className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20"
+            className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-medics-primary to-medics-secondary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-medics-primary/20"
           >
             <CalendarPlus2 size={16}/>
             Create vacation

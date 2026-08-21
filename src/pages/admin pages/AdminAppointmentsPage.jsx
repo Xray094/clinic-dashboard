@@ -24,8 +24,14 @@ export default function AdminAppointmentsPage() {
   const deleteAppointmentMutation = useDeleteAppointmentMutation();
   const appointments = data?.data ?? [];
   const meta = data?.meta ?? { page: 1, totalPages: 1, total: 0 };
-  const doctors = doctorsQuery?.data?.data ?? [];
+  const rawDoctors = doctorsQuery?.data?.data ?? [];
   const patients = patientsQuery?.data?.data ?? [];
+
+  // Exclude Pathologist and Radiologist from doctor search dropdown
+  const doctors = rawDoctors.filter((doc) => {
+    const spec = doc.attributes?.specialization?.toLowerCase() ?? "";
+    return spec !== "pathologist" && spec !== "radiologist";
+  });
 
   const getAppointmentAttributes = (appointment) => appointment.attributes ?? appointment;
   const getNestedUser = (entity) => {
@@ -183,9 +189,60 @@ export default function AdminAppointmentsPage() {
 
       <div className="mt-4 overflow-hidden rounded-[1.75rem] border border-medics-light/60">
         <table className="min-w-full divide-y divide-medics-light/50">
-          <thead className="bg-medics-bg/55"><tr className="text-left text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary"><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Doctor</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Action</th></tr></thead>
+          <thead className="bg-medics-bg/55">
+            <tr className="text-left text-xs font-bold uppercase tracking-[0.16em] text-medics-secondary">
+              <th className="px-4 py-3">Patient</th>
+              <th className="px-4 py-3">Doctor</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Action</th>
+            </tr>
+          </thead>
           <tbody className="divide-y divide-medics-light/40 bg-medics-bg/20">
-            {isLoading ? (<tr><td colSpan="4" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">Loading appointments...</td></tr>) : appointments.length ? appointments.map((appointment) => { const appointmentAttributes = getAppointmentAttributes(appointment); const patientUser = getAppointmentPatientUser(appointment); const doctorUser = getAppointmentDoctorUser(appointment); const patient = getAppointmentPatient(appointment); const doctor = getAppointmentDoctor(appointment); return (<tr key={appointment.id} onClick={() => navigate(`/admin/appointments/${appointment.id}`)} className="cursor-pointer text-sm text-medics-dark transition-colors hover:bg-medics-primary/8"><td className="px-4 py-4"><p className="font-bold">{patientUser?.first_name} {patientUser?.last_name}</p><p className="text-xs text-medics-accent">{appointmentAttributes.reason}</p></td><td className="px-4 py-4"><p className="font-bold">{doctorUser?.first_name} {doctorUser?.last_name}</p><p className="text-xs text-medics-accent">{doctor?.attributes?.specialization}</p></td><td className="px-4 py-4">{appointmentAttributes.status}</td><td className="px-4 py-4"><button onClick={(event) => { event.stopPropagation(); deleteAppointmentMutation.mutate(appointment.id); }} className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-medics-delete"><Trash2 size={14} />Delete</button></td></tr>);}) : (<tr><td colSpan="4" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">No appointments found.</td></tr>)}
+            {isLoading ? (
+              <tr>
+                <td colSpan="4" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">Loading appointments...</td>
+              </tr>
+            ) : appointments.length ? (
+              appointments.map((appointment) => {
+                const appointmentAttributes = getAppointmentAttributes(appointment);
+                const patientUser = getAppointmentPatientUser(appointment);
+                const doctorUser = getAppointmentDoctorUser(appointment);
+                const patient = getAppointmentPatient(appointment);
+                const doctor = getAppointmentDoctor(appointment);
+                return (
+                  <tr
+                    key={appointment.id}
+                    onClick={() => navigate(`/admin/appointments/${appointment.id}`)}
+                    className="cursor-pointer text-sm text-medics-dark transition-colors hover:bg-medics-primary/8"
+                  >
+                    <td className="px-4 py-4">
+                      <p className="font-bold">{patientUser?.first_name} {patientUser?.last_name}</p>
+                      <p className="text-xs text-medics-accent">{appointmentAttributes.reason}</p>
+                    </td>
+                    <td className="px-4 py-4">
+                      <p className="font-bold">{doctorUser?.first_name} {doctorUser?.last_name}</p>
+                      <p className="text-xs text-medics-accent">{doctor?.attributes?.specialization}</p>
+                    </td>
+                    <td className="px-4 py-4">{appointmentAttributes.status}</td>
+                    <td className="px-4 py-4">
+                      <button
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          deleteAppointmentMutation.mutate(appointment.id);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-medics-delete"
+                      >
+                        <Trash2 size={14} />Delete
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan="4" className="px-4 py-8 text-center text-sm font-semibold text-medics-accent">No appointments found.</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

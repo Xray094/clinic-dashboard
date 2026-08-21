@@ -74,12 +74,26 @@ export default function AdminDashboardPage() {
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">
-        <OverviewList title="Recent doctors" items={data.recent_doctors} emptyLabel="No doctors yet" renderItem={(doctor) => (
-          <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
-            <p className="font-bold text-medics-dark">{formatName(doctor)}</p>
-            <p className="text-sm text-medics-accent">{doctor.attributes?.specialization} · Rating {Number(doctor.attributes?.rating_average ?? 0).toFixed(1)}</p>
-          </div>
-        )} />
+        <OverviewList
+          title="Recent doctors"
+          items={data.recent_doctors}
+          emptyLabel="No doctors yet"
+          renderItem={(doctor) => {
+            const spec = doctor.attributes?.specialization?.toLowerCase() ?? "";
+            const isExcludedSpec = spec === "pathologist" || spec === "radiologist";
+            const rating = Number(doctor.attributes?.rating_average ?? 0).toFixed(1);
+
+            return (
+              <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
+                <p className="font-bold text-medics-dark">{formatName(doctor)}</p>
+                <p className="text-sm text-medics-accent">
+                  {doctor.attributes?.specialization}
+                  {!isExcludedSpec && ` · Rating ${rating}`}
+                </p>
+              </div>
+            );
+          }}
+        />
         <OverviewList title="Top patients" items={data.top_patients} emptyLabel="No patients yet" renderItem={(patient) => (
           <div className="rounded-2xl border border-medics-light/60 bg-medics-bg/30 px-4 py-3">
             <p className="font-bold text-medics-dark">{formatName(patient)}</p>
