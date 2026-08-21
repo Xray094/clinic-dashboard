@@ -28,7 +28,7 @@ export default function AdminLoginPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
-  const { mutate: loginAdmin } = useLogin("admin");
+  const { mutateAsync: loginAdmin } = useLogin("admin");
 
   const {
     register,
@@ -46,12 +46,17 @@ export default function AdminLoginPage() {
     }
   }, [isAuthenticated, navigate, user]);
 
+  useEffect(() => {
+    if (localStorage.getItem("medics-theme") === "light") {
+      document.documentElement.setAttribute("data-theme", "light");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+  }, []);
+
   const handleLogin = async (payload) => {
-    loginAdmin(payload, {
-      onSuccess: () => {
-        navigate("/admin/dashboard", { replace: true });
-      },
-    });
+    await loginAdmin(payload);
+    navigate("/admin/dashboard", { replace: true });
   };
 
   const getInputWrapperClass = (fieldName) => `

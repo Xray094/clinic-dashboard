@@ -26,6 +26,7 @@ import DoctorAgendaPanel from "../components/DoctorAgendaPanel";
 import { useMyDoctorAgenda } from "../repos/doctorRepo";
 import DoctorVacationsPanel from "../components/DoctorVacationsPanel";
 import {formatMediaTimestamp} from "../components/PatientProfileCard";
+import useDoctorAppointmentEvents from "../hooks/useDoctorAppointmentEvents";
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -38,6 +39,7 @@ export default function HomePage() {
   const [summarySearch, setSummarySearch] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const chatWorkspace = useChatWorkspace({ isChatOpen: activeTab === "chat" });
+  useDoctorAppointmentEvents();
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("medics-theme");

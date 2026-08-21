@@ -29,7 +29,7 @@ export default function SecretaryLoginPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
-  const { mutate: loginSecretary } = useLogin("secretary");
+  const { mutateAsync: loginSecretary } = useLogin("secretary");
 
   const {
     register,
@@ -51,12 +51,17 @@ export default function SecretaryLoginPage() {
     }
   }, [isAuthenticated, navigate, user]);
 
+  useEffect(() => {
+    if (localStorage.getItem("medics-theme") === "light") {
+      document.documentElement.setAttribute("data-theme", "light");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+  }, []);
+
   const handleLogin = async (payload) => {
-    loginSecretary(payload, {
-      onSuccess: () => {
-        navigate("/secretary/dashboard", { replace: true });
-      },
-    });
+    await loginSecretary(payload);
+    navigate("/secretary/dashboard", { replace: true });
   };
 
   const getInputWrapperClass = (fieldName) => `
