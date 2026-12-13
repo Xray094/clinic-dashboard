@@ -78,6 +78,10 @@ export default function SecretaryLayout() {
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-linear-to-br from-medics-secondary to-medics-primary text-white shadow-lg shadow-medics-primary/40">
               <Headset size={22} />
             </div>
+            <div>
+              <p className="text-sm font-bold tracking-wide text-medics-dark">Medics</p>
+              <p className="mt-0.5 text-xs text-medics-accent">Secretary workspace</p>
+            </div>
           </div>
 
           <button

@@ -20,11 +20,6 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { useLogin } from "../../repos/loginRepo";
 import logoImage from "../../assets/Medics-Logo.png";
 
-const secretaryCredentials = {
-  email: "secretary@test.com",
-  password: "Password12",
-};
-
 export default function SecretaryLoginPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
@@ -37,7 +32,7 @@ export default function SecretaryLoginPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: secretaryCredentials,
+    defaultValues: { email: "", password: "" },
   });
 
   useEffect(() => {
@@ -68,15 +63,15 @@ export default function SecretaryLoginPage() {
     flex items-center rounded-xl border transition-all duration-200 bg-medics-bg/40
     ${
       errors[fieldName]
-        ? "border-red-400 ring-4 ring-red-50"
+        ? "border-red-400 ring-4 ring-red-400/10"
         : "border-medics-light focus-within:border-medics-primary focus-within:ring-4 focus-within:ring-medics-primary/10"
     }
   `;
 
   return (
-    <div className="flex min-h-screen font-sans overflow-hidden bg-medics-bg">
-      {/* ── LEFT PANEL (Branding) ── */}
-      <div className="hidden lg:flex flex-col justify-between w-7/12 relative overflow-hidden px-10 py-10 bg-gradient-to-br from-medics-primary via-medics-secondary to-medics-bg">
+    <div className="medics-auth flex min-h-screen font-sans overflow-hidden bg-medics-bg">
+      {/* Branding */}
+      <div className="medics-auth-brand hidden lg:flex flex-col justify-between w-7/12 relative overflow-hidden px-10 py-10 bg-gradient-to-br from-medics-primary via-medics-secondary to-medics-bg">
         {/* Abstract Background Shapes */}
         <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/10 pointer-events-none" />
         <div className="absolute -bottom-12 -left-12 w-56 h-56 rounded-full bg-white/5 pointer-events-none" />
@@ -92,13 +87,13 @@ export default function SecretaryLoginPage() {
         </div>
 
         {/* Hero Section */}
-        <div className="relative z-10 text-center">
+        <div className="medics-auth-hero relative z-10 text-center">
           <div className="flex justify-center mb-6">
             <div className="w-28 h-28 rounded-3xl flex items-center justify-center shadow-xl bg-white/20">
               <img
                 className="w-16 h-16"
                 src={logoImage}
-                alt="Hero Logo"
+                alt="Medics logo"
               />
             </div>
           </div>
@@ -114,7 +109,7 @@ export default function SecretaryLoginPage() {
         </div>
 
         {/* Features List */}
-        <div className="relative z-10 space-y-1">
+        <div className="medics-auth-features relative z-10 space-y-1">
           {[
             { icon: <UserCheck size={18} />, label: "Rapid Patient Check-In" },
             { icon: <Coins size={18} />, label: "Package & Wallet Control" },
@@ -136,9 +131,9 @@ export default function SecretaryLoginPage() {
         </div>
       </div>
 
-      {/* ── RIGHT PANEL (Login Form) ── */}
-      <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 bg-gradient-to-b from-medics-bg to-medics-light/10">
-        <div className="w-full max-w-md bg-medics-bg/70 rounded-3xl shadow-2xl px-9 py-10 border border-medics-light backdrop-blur-sm">
+      {/* Sign-in form */}
+      <div className="medics-auth-content flex-1 flex flex-col items-center justify-center px-6 py-12 bg-gradient-to-b from-medics-bg to-medics-light/10">
+        <div className="medics-auth-card w-full max-w-md bg-medics-bg/70 rounded-3xl shadow-2xl px-9 py-10 border border-medics-light backdrop-blur-sm">
           <form onSubmit={handleSubmit(handleLogin)} className="space-y-6">
             <div className="flex flex-col items-center text-center mb-8">
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-gradient-to-br from-medics-primary to-medics-secondary shadow-lg shadow-medics-primary/30">
@@ -156,7 +151,7 @@ export default function SecretaryLoginPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="email"
-                className="block text-xs font-bold text-medics-secondary uppercase tracking-widest ml-1"
+                className="block text-xs font-bold text-medics-accent uppercase tracking-widest ml-1"
               >
                 Email Address
               </label>
@@ -167,7 +162,7 @@ export default function SecretaryLoginPage() {
                   id="email"
                   type="email"
                   placeholder="secretary@medics.local"
-                  className="flex-1 bg-transparent py-4 pr-4 text-sm font-medium outline-none text-medics-dark"
+                  className="min-w-0 flex-1 bg-transparent py-4 pr-4 text-sm font-medium outline-none text-medics-dark"
                   aria-invalid={errors.email ? "true" : "false"}
                 />
               </div>
@@ -182,7 +177,7 @@ export default function SecretaryLoginPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="password"
-                className="block text-xs font-bold text-medics-secondary uppercase tracking-widest ml-1"
+                className="block text-xs font-bold text-medics-accent uppercase tracking-widest ml-1"
               >
                 Password
               </label>
@@ -193,13 +188,15 @@ export default function SecretaryLoginPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
-                  className="flex-1 bg-transparent py-4 text-sm font-medium outline-none text-medics-dark"
+                  className="min-w-0 flex-1 bg-transparent py-4 text-sm font-medium outline-none text-medics-dark"
                   aria-invalid={errors.password ? "true" : "false"}
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="px-4 text-medics-accent hover:text-medics-secondary transition-colors focus:outline-none"
+                  className="px-4 text-medics-accent hover:text-medics-secondary transition-colors focus-visible:outline-2 focus-visible:outline-medics-accent focus-visible:outline-offset-2"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -232,7 +229,7 @@ export default function SecretaryLoginPage() {
           </form>
         </div>
         <p className="mt-8 text-xs text-medics-accent/80">
-          © 2026 Medics System • Office Desk Room v4.2
+          Medics · Secretary workspace
         </p>
       </div>
     </div>

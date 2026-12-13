@@ -347,7 +347,7 @@ export default function AdminDoctorsPage() {
                     : "Create doctor account"}
                 </h2>
                 <p className="mt-1 text-sm font-medium text-medics-accent">
-                  Fields map directly to Laravel admin doctor endpoints.
+                  Manage contact details, specialization, and account settings.
                 </p>
               </div>
               <button

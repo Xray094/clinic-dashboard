@@ -114,6 +114,10 @@ export default function AdminLayout() {
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-linear-to-br from-medics-primary to-medics-secondary text-white shadow-lg shadow-medics-primary/40">
               <Shield size={22} />
             </div>
+            <div>
+              <p className="text-sm font-bold tracking-wide text-medics-dark">Medics</p>
+              <p className="mt-0.5 text-xs text-medics-accent">Administration</p>
+            </div>
           </div>
           <nav className="mt-5 space-y-2">
             {navItems.map((item) => {
@@ -161,7 +165,7 @@ export default function AdminLayout() {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.24em] text-medics-secondary">Admin workspace</p>
               <h1 className="mt-1 text-2xl font-black text-medics-dark sm:text-3xl">{currentTitle}</h1>
-              <p className="mt-1 text-sm font-medium text-medics-accent">Live Laravel admin data for doctors, patients, packages, and account operations.</p>
+              <p className="mt-1 text-sm font-medium text-medics-accent">Manage your team, patient care, and daily clinic operations.</p>
             </div>
 
             <div className="flex items-center gap-3">

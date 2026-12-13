@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Local configuration (commit only the documented example)
+.env
+.env.*
+!.env.example
+
+# Local tooling and generated reports
+.qodo/
+.eslintcache
+coverage/
+*.tsbuildinfo
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -142,7 +142,8 @@ export default function DoctorPatientListPage({ spec }) {
 
   // Upload mutations
   const uploadXrayMutation = useUploadXrayMutation();
-  const uploadMutation = isXRay ? uploadXrayMutation : useUploadMedicalTestsMutation();
+  const uploadMedicalTestsMutation = useUploadMedicalTestsMutation();
+  const uploadMutation = isXRay ? uploadXrayMutation : uploadMedicalTestsMutation;
 
   // Extract doctor info
   const doctor = doctorData?.data;

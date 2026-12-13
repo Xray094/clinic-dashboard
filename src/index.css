@@ -7,7 +7,7 @@
   --medics-primary: #2b6f71;
   --medics-secondary: #3b9092;
   --medics-dark: #e7f4f4;
-  --medics-accent: #63b4b6;
+  --medics-accent: #85c3c5;
   --medics-light: #2a4e50;
   --medics-bg: #0e1a1b;
   --medics-delete: #fca5a5;
@@ -51,9 +51,9 @@
   --medics-primary: #2b6f71;
   --medics-secondary: #2f8385;
   --medics-dark: #173739;
-  --medics-accent: #4ca4a6;
+  --medics-accent: #37797b;
   --medics-light: #9dc3c3;
-  --medics-bg: #fefefe;
+  --medics-bg: #f8fbfb;
   --medics-delete: #991b1b;
   --medics-reschedule-text: #0e7490;
   --medics-reschedule-bg: #cffafe;
@@ -95,6 +95,7 @@
    2. Tailwind v4 Theme Configuration
    ========================================================================== */
 @theme {
+  --font-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --color-medics-primary: var(--medics-primary);
   --color-medics-secondary: var(--medics-secondary);
   --color-medics-dark: var(--medics-dark);
@@ -114,6 +115,40 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+}
+
+@layer base {
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--medics-bg);
+    color: var(--medics-dark);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.025em;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--medics-accent);
+    outline-offset: 4px;
+  }
+
+  ::selection {
+    background: var(--medics-primary);
+    color: white;
   }
 }
 
@@ -213,7 +248,7 @@ select.input {
     calc(100% - 0.78rem) calc(50% - 0.18rem);
   background-size: 0.36rem 0.36rem, 0.36rem 0.36rem;
   background-repeat: no-repeat;
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 
 select.input option {
@@ -222,7 +257,7 @@ select.input option {
 }
 
 input.input[type="date"] {
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 
 /* ==========================================================================
@@ -279,6 +314,6 @@ input.input[type="date"] {
 /* Color the native date picker calendar icon */
 input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
-  /* Filters the default white/black browser icon to match #63b4b6 (--medics-accent) */
+  /* Tint the native calendar icon to complement the teal palette. */
   filter: invert(66%) sepia(21%) saturate(986%) hue-rotate(134deg) brightness(92%) contrast(88%);
 }

@@ -137,7 +137,7 @@ export default function AdminPackagesPage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-medics-secondary">Packages</p>
               <h2 className="mt-1 text-xl font-black text-medics-dark">Add or delete package plans</h2>
-              <p className="mt-1 text-sm font-medium text-medics-accent">The package list is loaded from Laravel and can be maintained directly here.</p>
+              <p className="mt-1 text-sm font-medium text-medics-accent">Create and manage the package plans available to patients.</p>
             </div>
             <button
               onClick={startCreate}
